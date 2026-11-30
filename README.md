@@ -3,6 +3,8 @@
 Projekt WSTI PZBI, temat 04 „DevSecOps: bezpieczne wdrażanie aplikacji Edge–Cloud”.
 Budujemy proces bezpiecznego wydawania systemu rezerwacji miejsc w fikcyjnym kinie. Na tym etapie repozytorium zawiera plan środowiska demonstracyjnego na Proxmoxie (Debian Edge i Cloud, MikroTik CHR oraz WireGuard), dokumentację M1 i M2, próbę bramki wydania oraz plan M3.
 
+[Opis projektu prostymi słowami](docs/opis-projektu.md)
+
 | Etap | Materiały |
 | --- | --- |
 | M1 | [Karta projektu i skład zespołu](docs/m1/m1-karta-projektu.md) |
