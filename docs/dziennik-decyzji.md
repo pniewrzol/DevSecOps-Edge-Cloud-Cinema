@@ -2,7 +2,8 @@
 
 | Decyzja robocza | Uzasadnienie |
 | --- | --- |
-| Jeden obraz repertuaru dla Edge i Cloud | Dwa środowiska mogą odtworzyć tę samą wersję, a Edge może wyświetlać dane przy utracie połączenia. |
+| Jeden obraz systemu rezerwacji dla Edge i Cloud | Dwa środowiska mogą odtworzyć tę samą wersję, a Edge może wyświetlać ostatnio zapisany repertuar przy utracie połączenia. |
+| Cloud zapisuje wszystkie rezerwacje | Jedna baza pilnuje, by kiosk i WWW nie przydzieliły tego samego miejsca. Potwierdzeniem jest kod do podania przy kasie. |
 | Symulacja Edge i Cloud na oddzielnych sieciach | Możemy pokazać osobne wdrożenia i granice dostępu w laboratorium. |
 | SBOM i wdrożenie po digescie | Wiemy, jakie zależności ma badany obraz i jaki obraz rzeczywiście działa. |
 | Detekcja anomalii wdrożeń | Wynik można porównać z prostą regułą na tych samych przebiegach. |

@@ -1,7 +1,7 @@
 # Kino Edge–Cloud
 
 Projekt WSTI PZBI, temat 04 „DevSecOps: bezpieczne wdrażanie aplikacji Edge–Cloud”.
-Budujemy proces bezpiecznego wydawania aplikacji z repertuarem fikcyjnego kina. Na tym etapie repozytorium zawiera dokumentację M1 i M2, próbę bramki wydania oraz plan M3.
+Budujemy proces bezpiecznego wydawania systemu rezerwacji miejsc w fikcyjnym kinie. Na tym etapie repozytorium zawiera dokumentację M1 i M2, próbę bramki wydania oraz plan M3.
 
 | Etap | Materiały |
 | --- | --- |

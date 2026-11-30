@@ -1,6 +1,6 @@
 # M2 — model zagrożeń
 
-Chronimy kod, poświadczenia CI, obraz i jego digest, dostępność repertuaru oraz wiarygodność logów. [Diagram](m2-architektura.md) pokazuje granice między GitHubem, Edge i Cloud. Ryzyko oceniamy przed wdrożeniem zabezpieczeń na podstawie prawdopodobieństwa i wpływu.
+Chronimy kod, poświadczenia CI, obraz i jego digest, dostępność systemu i poprawność rezerwacji oraz wiarygodność logów. [Diagram](m2-architektura.md) pokazuje granice między GitHubem, Edge i Cloud. Ryzyko oceniamy przed wdrożeniem zabezpieczeń na podstawie prawdopodobieństwa i wpływu.
 
 | Zagrożenie | Szansa / wpływ | Zabezpieczenie | Plan sprawdzenia |
 | --- | --- | --- | --- |
@@ -9,6 +9,8 @@ Chronimy kod, poświadczenia CI, obraz i jego digest, dostępność repertuaru o
 | Podmieniony tag kieruje wdrożenie na inny obraz | Niska / duży | Prywatny rejestr, role odczytu i zapisu, wdrożenia po digescie. Łączymy SBOM z digestem i archiwizujemy wynik skanu. | Porównać digest zapisany w wydaniu z digestem uruchomionym na dwóch węzłach. |
 | Nowa wersja wyłącza repertuar | Średnia / duży | Test zdrowia, kolejność Cloud → Edge, zapis poprzedniego digestu i rollback. | Wdrożyć wersję testową ze zwracającym błąd `/health`. Potwierdzić powrót obu węzłów i ślad audytu. |
 | Osoba spoza zespołu odczytuje panel lub wysyła fałszywe metryki | Średnia / średni | HTTPS, tożsamości źródeł, odrębna sieć administracyjna, walidacja danych. | Wysłać żądanie bez uwierzytelnienia i sprawdzić odmowę oraz wpis w logu. |
-| Edge traci dostęp do Cloud | Średnia / średni | Edge ma dane w obrazie oraz ostatnią działającą wersję lokalnie. Kolektor wykrywa zanik danych z Edge. | Odłączyć sieć Cloud w symulacji i sprawdzić widok Edge oraz alert o braku metryk. |
+| Edge traci dostęp do Cloud | Średnia / średni | Kiosk wyświetla ostatni repertuar i blokuje rezerwację. Kolektor wykrywa zanik danych z Edge. | Odłączyć Cloud i sprawdzić repertuar, komunikat w kiosku i alert o braku metryk. |
+| Dwa kanały rezerwują ten sam fotel | Wysoka / duży | Jedna baza, unikalność pary seans i miejsce dla aktywnych rezerwacji oraz zapis całego wyboru w jednej transakcji. | Wysłać jednocześnie rezerwację z Edge i WWW na ten sam fotel. Jedno żądanie ma się udać, drugie ma zwrócić konflikt. |
+| Osoba postronna używa funkcji obsługi kina | Średnia / duży | Po dodaniu panelu Cloud sprawdza rolę pracownika przed zmianą seansu, wyszukaniem lub anulowaniem rezerwacji. Kody rezerwacji nie trafiają do logów. | Sprawdzić odmowę na koncie bez roli pracownika oraz przejrzeć przykładowe logi. |
 
 **Scenariusz bezpieczeństwa do demo:** potok otrzymuje kontrolowany wynik skanu z krytycznym znaleziskiem. Bramkę widać w logu CI, publikacja i wdrożenie są pominięte, a oba węzły nadal pokazują wcześniejszy digest. Test rollbacku robimy osobno na wersji, która przechodzi skany, lecz zwraca błąd na `/health`.
