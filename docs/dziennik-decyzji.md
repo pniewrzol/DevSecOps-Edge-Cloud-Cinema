@@ -9,4 +9,4 @@
 
 ## Raport postępu M1 → M2
 
-Przygotowano kartę projektu z podziałem ról, diagram i przepływ danych, model zagrożeń oraz backlog. Lokalna próba bramki sprawdza reakcję na udany raport, wynik krytyczny i nieudany skan. Otwarte sprawy to uzupełnienie składu, uzgodnienie liczebności i wysłanie materiałów przez zespół. Następny etap obejmuje aplikację, CI oraz pierwszy przepływ Edge–Cloud.
+Przygotowano kartę projektu z podziałem ról, diagram i przepływ danych, model zagrożeń oraz backlog. Lokalna próba bramki sprawdza reakcję na udany raport, wynik krytyczny i nieudany skan. Skład i role uzupełniono. Prowadzący zaakceptował pięcioosobowy zespół. Karta jest dostępna na GitHubie. Następny etap obejmuje aplikację, CI oraz pierwszy przepływ Edge–Cloud.

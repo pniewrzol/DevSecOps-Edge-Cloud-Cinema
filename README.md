@@ -1,12 +1,13 @@
 # Kino Edge–Cloud
 
 Projekt WSTI PZBI, temat 04 „DevSecOps: bezpieczne wdrażanie aplikacji Edge–Cloud”.
-Budujemy proces bezpiecznego wydawania aplikacji z repertuarem fikcyjnego kina. Na tym etapie repozytorium zawiera dokumentację M1 i M2 oraz próbę bramki wydania.
+Budujemy proces bezpiecznego wydawania aplikacji z repertuarem fikcyjnego kina. Na tym etapie repozytorium zawiera dokumentację M1 i M2, próbę bramki wydania oraz plan M3.
 
 | Etap | Materiały |
 | --- | --- |
 | M1 | [Karta projektu i skład zespołu](docs/m1/m1-karta-projektu.md) |
 | M2 | [Architektura i przepływ danych](docs/m2/m2-architektura.md) · [Model zagrożeń](docs/m2/m2-model-zagrozen.md) · [Backlog](docs/m2/m2-backlog.md) · [Dowód wykonalności](docs/m2/m2-dowod-wykonalnosci.md) |
+| M3 | [Plan prac i podział zadań](docs/m3/m3-plan-prac.md) |
 | Praca zespołu | [Dziennik decyzji i raport postępu](docs/dziennik-decyzji.md) |
 
 Dokumenty etapów trzymamy w `docs/mN/` i nazywamy `mN-nazwa-dokumentu.md`. Używamy małych liter, myślników i nazw bez polskich znaków. Kod próby jest w `poc/`. Numery zadań mają format `KINO-01`. Gałąź robocza może mieć nazwę `kino-01-repertuar`. Każde zadanie ma właściciela, kryterium odbioru i przegląd drugiej osoby. Przed spotkaniami aktualizujemy backlog i dziennik decyzji oraz udostępniamy materiały do przeglądu.

@@ -4,7 +4,7 @@ Plan kolejnych sprintów bazuje na harmonogramie z planu przedmiotu. Właścicie
 
 | ID | Etap | Zadanie | Właściciel / przegląd | Kryterium odbioru | Stan |
 | --- | --- | --- | --- | --- | --- |
-| KINO-01 | M1 | Karta, skład i repozytorium | O1 / O5 | Karta zawiera zakres i role, a zespół uzupełnił nazwiska i zatwierdził skład z prowadzącym. | Karta w repozytorium lokalnym, skład otwarty |
+| KINO-01 | M1 | Karta, skład i repozytorium | O1 / O5 | Karta zawiera zakres i role, a zespół uzupełnił nazwiska i zatwierdził skład z prowadzącym. | Zakończone |
 | KINO-02 | M2 | Diagram, ryzyka i backlog | O1 / O3 | Zaznaczone granice zaufania, opisane przepływy i ryzyka. Każde zadanie ma kryterium odbioru. | Przygotowane |
 | KINO-03 | M2 | Próba bramki wydania | O3 / O2 | Bramka rozróżnia poprawny raport, krytyczny wynik i nieudany skan. | Sprawdzone lokalnie |
 | KINO-04 | M3 · 11.12 | Aplikacja i testy | O5 / O1 | Repertuar z danymi fikcyjnymi, `/health` i automatyczne testy. | Do zrobienia |

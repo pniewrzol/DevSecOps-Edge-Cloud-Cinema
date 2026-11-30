@@ -29,9 +29,11 @@ Wadliwy obraz może wyłączyć aplikację, więc testujemy zdrowie po wdrożeni
 
 | Osoba | Imię i nazwisko | Rola i zakres |
 | --- | --- | --- |
-| O1 | Patryk Niewrzoł| Lider i architekt. Koordynuje sprinty, trzyma aktualny diagram oraz integruje pracę zespołu. |
+| O1 | Patryk Niewrzoł | Lider i architekt. Koordynuje sprinty, trzyma aktualny diagram oraz integruje pracę zespołu. |
 | O2 | Kamil Kaplyta | Cloud / DevOps. Przygotowuje obrazy, rejestr, CI/CD, wdrożenia i rollback. |
 | O3 | Kajetan Loska | Bezpieczeństwo. Prowadzi analizę ryzyka, ustawia skany, uprawnienia i obsługę sekretów. |
 | O4 | Bartek Klosa | AI / monitoring. Zbiera dane, przygotowuje panel, alerty i ocenę modelu. |
 | O5 | Michał Krupa | Aplikacja / QA. Buduje repertuar, pisze testy aplikacji i prowadzi scenariusz demo. |
 
+
+Prowadzący zaakceptował pięcioosobowy skład zespołu.
