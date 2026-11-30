@@ -29,10 +29,10 @@ Wadliwy obraz może wyłączyć aplikację, więc testujemy zdrowie po wdrożeni
 
 | Osoba | Imię i nazwisko | Rola i zakres |
 | --- | --- | --- |
-| O1 | Do uzupełnienia | Lider i architekt. Koordynuje sprinty, trzyma aktualny diagram oraz integruje pracę zespołu. |
-| O2 | Do uzupełnienia | Cloud / DevOps. Przygotowuje obrazy, rejestr, CI/CD, wdrożenia i rollback. |
-| O3 | Do uzupełnienia | Bezpieczeństwo. Prowadzi analizę ryzyka, ustawia skany, uprawnienia i obsługę sekretów. |
-| O4 | Do uzupełnienia | AI / monitoring. Zbiera dane, przygotowuje panel, alerty i ocenę modelu. |
-| O5 | Do uzupełnienia | Aplikacja / QA. Buduje repertuar, pisze testy aplikacji i prowadzi scenariusz demo. |
+| O1 | Patryk Niewrzoł| Lider i architekt. Koordynuje sprinty, trzyma aktualny diagram oraz integruje pracę zespołu. |
+| O2 | Kamil Kaplyta | Cloud / DevOps. Przygotowuje obrazy, rejestr, CI/CD, wdrożenia i rollback. |
+| O3 | Kajetan Loska | Bezpieczeństwo. Prowadzi analizę ryzyka, ustawia skany, uprawnienia i obsługę sekretów. |
+| O4 | Bartek Klosa | AI / monitoring. Zbiera dane, przygotowuje panel, alerty i ocenę modelu. |
+| O5 | Michał Krupa | Aplikacja / QA. Buduje repertuar, pisze testy aplikacji i prowadzi scenariusz demo. |
 
 Pięć osób to skład zadany przez grupę. Plan przedmiotu opisuje zespoły czteroosobowe, więc liczebność wymaga uzgodnienia z prowadzącym. Każdy zapisuje wkład w zadaniach, przeglądach i historii Git.
