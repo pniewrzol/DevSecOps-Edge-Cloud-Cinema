@@ -35,4 +35,3 @@ Wadliwy obraz może wyłączyć aplikację, więc testujemy zdrowie po wdrożeni
 | O4 | Bartek Klosa | AI / monitoring. Zbiera dane, przygotowuje panel, alerty i ocenę modelu. |
 | O5 | Michał Krupa | Aplikacja / QA. Buduje repertuar, pisze testy aplikacji i prowadzi scenariusz demo. |
 
-Pięć osób to skład zadany przez grupę. Plan przedmiotu opisuje zespoły czteroosobowe, więc liczebność wymaga uzgodnienia z prowadzącym. Każdy zapisuje wkład w zadaniach, przeglądach i historii Git.
