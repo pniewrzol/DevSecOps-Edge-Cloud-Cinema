@@ -17,7 +17,7 @@ Widzowie chcą sprawdzić repertuar, wybrać seans i zarezerwować miejsce na st
 
 ## Technologia i przepływ
 
-Python i Flask do aplikacji, PostgreSQL w Cloud do przechowywania seansów i rezerwacji, Docker Compose do symulacji dwóch węzłów, GitHub Actions do CI/CD, Bandit do SAST, Trivy do skanów i SBOM. Do monitoringu planujemy centralny kolektor z metrykami Prometheus i widokiem Grafana, a do analizy anomalii scikit-learn.
+Python i Flask do aplikacji, PostgreSQL w Cloud do przechowywania seansów i rezerwacji, Docker Compose do uruchamiania usług na dwóch VM z Debianem na Proxmoxie, GitHub Actions do CI/CD, Bandit do SAST, Trivy do skanów i SBOM. MikroTik CHR rozdziela podsieci, a WireGuard łączy oba Debiany. Na Cloud planujemy Prometheus, Grafanę i analizę anomalii w scikit-learn.
 
 Repozytorium → testy i skany → zatwierdzony obraz w GHCR → Edge i Cloud → monitoring i alerty. Szczegóły są na [diagramie M2](../m2/m2-architektura.md).
 
@@ -29,8 +29,8 @@ Dwie osoby mogą wybrać ten sam fotel, więc baza w Cloud wymusza unikalność 
 
 | Osoba | Imię i nazwisko | Rola i zakres |
 | --- | --- | --- |
-| O1 | Patryk Niewrzoł | Lider i architekt. Koordynuje sprinty, trzyma aktualny diagram oraz integruje pracę zespołu. |
-| O2 | Kamil Kaplyta | Cloud / DevOps. Przygotowuje obrazy, rejestr, CI/CD, wdrożenia i rollback. |
+| O1 | Patryk Niewrzoł | Lider, architekt i infrastruktura. Przygotowuje środowisko Proxmox, sieć CHR i tunel WireGuard. Koordynuje sprinty i integrację. |
+| O2 | Kamil Kaplyta | DevOps. Przygotowuje obrazy, rejestr, CI/CD, wdrożenia i rollback. |
 | O3 | Kajetan Loska | Bezpieczeństwo. Prowadzi analizę ryzyka, ustawia skany, uprawnienia i obsługę sekretów. |
 | O4 | Bartek Klosa | AI / monitoring. Zbiera dane, przygotowuje panel, alerty i ocenę modelu. |
 | O5 | Michał Krupa | Aplikacja / QA. Buduje system rezerwacji, pisze testy aplikacji i prowadzi scenariusz demo. |

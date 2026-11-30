@@ -7,8 +7,9 @@ Plan kolejnych sprintów bazuje na harmonogramie z planu przedmiotu. Właścicie
 | KINO-01 | M1 | Karta, skład i repozytorium | O1 / O5 | Karta zawiera zakres i role, a zespół uzupełnił nazwiska i zatwierdził skład z prowadzącym. | Zakończone |
 | KINO-02 | M2 | Diagram, ryzyka i backlog | O1 / O3 | Zaznaczone granice zaufania, opisane przepływy i ryzyka. Każde zadanie ma kryterium odbioru. | Przygotowane |
 | KINO-03 | M2 | Próba bramki wydania | O3 / O2 | Bramka rozróżnia poprawny raport, krytyczny wynik i nieudany skan. | Sprawdzone lokalnie |
-| KINO-04 | M3 · 11.12 | Aplikacja i testy | O5 / O1 | Repertuar, plan sali, rezerwacja z kodem, odmowa podwójnej rezerwacji, `/health` i testy na fikcyjnych danych. | Do zrobienia |
-| KINO-05 | M3 · 11.12 | Symulacja i wydanie | O2 / O5 | CI buduje i promuje obraz, oba węzły uruchamiają ten sam digest, węzły mają oddzielne sieci, a rezerwacje są zapisywane w bazie Cloud. | Do zrobienia |
+| KINO-04 | M3 · 11.12 | Aplikacja i testy | O5 / O1 | Repertuar, plan sali, rezerwacja z kodem, odmowa podwójnej rezerwacji, zachowanie kiosku po utracie tunelu, `/health` i testy na fikcyjnych danych. | Do zrobienia |
+| KINO-05 | M3 · 11.12 | Kontenery i wydanie | O2 / O5 | CI buduje i promuje obraz, oba węzły uruchamiają ten sam digest, a rezerwacje są zapisywane w bazie Cloud. | Do zrobienia |
+| KINO-13 | M3 · 11.12 | Infrastruktura Proxmox i sieć | O1 / O3 | Dwie VM Debian, podsieci rozdzielone przez CHR, działający WireGuard i dostęp uzgodniony z DevOps. | Do zrobienia |
 | KINO-06 | M3 · 11.12 | Skany i uprawnienia | O3 / O2 | SAST, SCA, skan obrazu, SBOM. Krytyczny wynik blokuje publikację. Zweryfikowany podział uprawnień. | Do zrobienia |
 | KINO-07 | M4 · 12.12 | Panel i alert | O4 / O2 | Panel pokazuje dane z CI, Edge i Cloud. Demonstracja jednego alertu z danymi syntetycznymi. | Do zrobienia |
 | KINO-08 | M4 · 12.12 | Model i ocena | O4 / O5 | Oznaczone serie testowe, precision, recall i F1 dla modelu i reguły bazowej. | Do zrobienia |
@@ -17,4 +18,4 @@ Plan kolejnych sprintów bazuje na harmonogramie z planu przedmiotu. Właścicie
 | KINO-11 | M7 · 31.01 | Demo i obrona | O1 / O5 | Demo całej ścieżki, dokumentacja, prezentacja i opis wkładu wszystkich osób. | Do zrobienia |
 | KINO-12 | Po pierwszym przepływie | Panel obsługi kina | O5 / O3 | Pracownik po zalogowaniu może dodać seans, wyszukać rezerwację po kodzie i ją anulować. Zwolnione miejsce wraca na plan sali. | Do zrobienia |
 
-Zależności: wdrożenie korzysta z aplikacji i bramek CI. Panel potrzebuje zdarzeń z wdrożenia, a test modelu potrzebuje zebranych i oznaczonych serii. Rollback wymaga pierwszego poprawnego wydania i zapisania digestu.
+Zależności: wdrożenie korzysta z gotowej infrastruktury, aplikacji i bramek CI. Panel monitoringu potrzebuje zdarzeń z wdrożenia, a test modelu potrzebuje zebranych i oznaczonych serii. Rollback wymaga pierwszego poprawnego wydania i zapisania digestu.

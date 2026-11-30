@@ -8,13 +8,14 @@ flowchart LR
         C[CI — testy, Bandit, Trivy, SBOM]
         B[Bramka wydania]
         H[GHCR]
+        J[Log wydania]
         R --> C --> B
         B -->|zatwierdzony obraz| H
     end
-    subgraph E["Edge — oddzielna sieć laboratoryjna"]
+    subgraph E["Edge — Debian VM w podsieci Edge"]
         A[Kiosk Edge i kopia repertuaru]
     end
-    subgraph L["Cloud — osobna sieć, symulacja"]
+    subgraph L["Cloud — Debian VM w podsieci Cloud"]
         W[Strona WWW i API rezerwacji]
         D[(PostgreSQL)]
         W --> D
@@ -26,21 +27,24 @@ flowchart LR
     H -->|obraz po digescie| W
     U -->|HTTPS| A
     U -->|HTTPS| W
-    A -->|HTTPS: repertuar, miejsca i rezerwacje| W
-    C -->|wyniki i logi wydania| P
-    A -->|metryki i logi| P
-    W -->|metryki i logi| P
+    A -->|HTTPS przez WireGuard: repertuar i rezerwacje| W
+    C -->|wyniki kontroli| J
+    P -->|odczyt metryk przez WireGuard| A
+    P -->|odczyt metryk lokalnie| W
 ```
 
 | Przepływ | Dane i zabezpieczenie |
 | --- | --- |
 | Repozytorium → CI | PR uruchamia testy, Bandit i skan zależności. Runner PR ma dostęp tylko do odczytu, bez sekretów wydania. |
 | CI → GHCR | Chroniona gałąź uruchamia wydanie na osobnym krótkotrwałym runnerze. Skan obrazu i SBOM powstają przed publikacją. Zadanie publikacji używa uprawnienia zapisu wyłącznie do właściwego pakietu. |
-| GHCR → Edge i Cloud | Osobne zadanie wdrożenia z zatwierdzeniem środowiska odczytuje obraz przez HTTPS i używa przypiętego digestu. Edge i Cloud mają odrębne tożsamości do odczytu. W symulacji używamy osobnych sieci Compose i oddzielnych punktów wejścia. |
+| GHCR → Edge i Cloud | Osobne zadanie wdrożenia z zatwierdzeniem środowiska odczytuje obraz przez HTTPS i używa przypiętego digestu. Edge i Cloud mają odrębne tożsamości do odczytu. Compose uruchamia usługi osobno na każdej VM. Patryk i Kamil uzgadniają dostęp zadania wdrożeniowego do obu VM. |
 | Widz → aplikacja | Przeglądanie fikcyjnego repertuaru, wybór miejsc i rezerwacja przez HTTPS. Panel operatora i punkty monitoringu wymagają uwierzytelnienia i są dostępne w sieci administracyjnej. |
-| Edge → API Cloud | Kiosk pobiera repertuar i dostępność miejsc oraz przesyła wybór widza przez HTTPS z uwierzytelnieniem kiosku. |
+| Edge → API Cloud | Kiosk pobiera repertuar i dostępność miejsc oraz przesyła wybór widza przez WireGuard, po HTTPS z uwierzytelnieniem kiosku. |
 | Cloud → baza | API używa konta z uprawnieniami potrzebnymi do obsługi rezerwacji. Baza jest dostępna tylko w prywatnej sieci Cloud. |
-| CI, Edge i Cloud → kolektor | Uwierzytelniony HTTPS. Zapisujemy wynik skanu, czas wdrożenia, wersję, wynik testu zdrowia, czas odpowiedzi i błędy HTTP. Każdy wpis ma czas, źródło i identyfikator wydania, bez sekretów i danych widzów. |
+| Prometheus → aplikacje | Na Cloud odczyt lokalny, na Edge odczyt przez WireGuard. Zbieramy liczbę żądań, opóźnienia i błędy 5xx. |
+| CI → log wydania | Zapisujemy czas wdrożenia, digest, wynik skanu i zdrowie obu węzłów. Identyfikator wydania pozwala powiązać log z wersją aplikacji. |
+
+MikroTik CHR rozdziela podsieci VM na Proxmoxie i przepuszcza ruch WireGuard. Tunel kończy się na obu Debianach. Kiosk używa tunelu do komunikacji z API, a Prometheus do odczytu metryk Edge. Strona WWW w Cloud działa także po przerwaniu tunelu.
 
 ## Jak działa rezerwacja
 
@@ -52,6 +56,6 @@ Oba węzły uruchamiają obraz o tym samym digescie, z konfiguracją odpowiadaj�
 
 ## Monitoring i AI
 
-Panel pokazuje wersję i zdrowie obu węzłów, czasy odpowiedzi oraz wynik ostatniego wydania. Przykładowy alert dotyczy skoku czasu odpowiedzi i liczby błędów po kontrolowanym wdrożeniu. Wersje i czasy dostajemy z CI, a odpowiedzi i błędy z Edge i Cloud.
+Prometheus, Grafana i skrypt AI działają na Cloud. Grafana pokazuje zdrowie obu węzłów, opóźnienia i błędy. Brak odczytu metryk Edge uruchamia zwykły alert dostępności. AI analizuje pogorszenie działania po aktualizacji.
 
-Isolation Forest uczymy na normalnych oknach danych laboratoryjnych. Cechy to czas wdrożenia, czas odpowiedzi p95 i udział błędów HTTP. W osobnych seriach testowych oznaczamy okna normalne oraz z kontrolowanym opóźnieniem lub błędami aplikacji. Dzielimy dane według całych przebiegów, żeby okna z jednego wydania nie trafiły do obu zbiorów. Podajemy precision, recall i F1 klasy anomalii i porównujemy z regułą „p95 powyżej 500 ms”. Próg ustalamy przed testem. Wyniki opisują zachowanie w laboratorium. Alert pomaga operatorowi sprawdzić wydanie.
+Isolation Forest uczymy na normalnych oknach danych laboratoryjnych. Cechy to czas odpowiedzi p95, odsetek odpowiedzi 5xx i liczba żądań. Czas wdrożenia zapisujemy w logu jako kontekst. W osobnych seriach testowych oznaczamy okna normalne oraz z kontrolowanym opóźnieniem lub błędami aplikacji. Dzielimy dane według całych przebiegów, żeby okna z jednego wydania nie trafiły do obu zbiorów. Podajemy precision, recall i F1 klasy anomalii i porównujemy z regułą „p95 powyżej 500 ms lub ponad 5% odpowiedzi 5xx”. Progi zatwierdzamy przed testem. Wyniki opisują zachowanie w laboratorium. Alert pomaga operatorowi sprawdzić wydanie. Opcjonalnie skrypt w Cloud wysyła zbiorcze metryki do OpenRouter, by opisać alert. Klucz zostaje poza Git, a wykrywanie działa lokalnie przy niedostępności OpenRouter.
