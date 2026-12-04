@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kino Edge–Cloud — Repertuar i rezerwacje</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='cinema.css') }}">
+  <script defer src="{{ url_for('static', filename='cinema.js') }}"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"> <span aria-hidden="true">▶</span> Kino <strong>Edge–Cloud</strong></a>
+    <a class="navigation" href="#repertuar">Repertuar</a>
+    {% if kiosk %}<span class="kiosk">Kiosk</span>{% endif %}
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Kino Edge–Cloud</p>
+        <h1>Spotkajmy się<br>na seansie.</h1>
+        <p>Wybierz film i zarezerwuj ulubione miejsce.</p>
+      </div>
+    </section>
+    <section id="repertuar" aria-labelledby="repertoire-title">
+      <h2 id="repertoire-title">Repertuar</h2>
+      <div class="shows" id="shows"></div>
+      <p class="notice" id="availability" role="status" hidden></p>
+    </section>
+    <section class="booking" id="booking" hidden aria-labelledby="seat-title">
+      <div class="hall">
+        <h2 id="seat-title">Wybierz miejsca</h2>
+        <div class="screen">EKRAN</div>
+        <div class="floor">
+          {% for row in seat_rows %}
+          <div class="row">
+            <span aria-hidden="true">{{ row[0][0] }}</span>
+            {% for seat in row %}
+            <button type="button" class="seat" data-seat="{{ seat }}" aria-label="Miejsce {{ seat }}" aria-pressed="false" disabled>{{ seat[1:] }}</button>
+            {% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+        <div class="legend">
+          <span><i></i> Wolne</span><span><i></i> Wybrane</span><span><i></i> Zajęte</span>
+        </div>
+      </div>
+      <aside class="summary">
+        <h2>Twoja rezerwacja</h2>
+        <p class="movie" id="movie"></p>
+        <p id="show-detail"></p>
+        <hr>
+        <p id="selection" aria-live="polite">Nie wybrano miejsc.</p>
+        <button type="button" id="reserve" disabled>Zarezerwuj miejsca</button>
+        <p id="result" class="result" role="status"></p>
+        <strong id="code" hidden></strong>
+      </aside>
+    </section>
+    <noscript>Włącz JavaScript, aby wyświetlić repertuar i zarezerwować miejsca.</noscript>
+  </main>
+  <footer>Kino Edge–Cloud <span>Repertuar demonstracyjny</span></footer>
+</body>
+</html>
