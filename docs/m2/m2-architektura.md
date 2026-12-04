@@ -1,5 +1,7 @@
 # M2 — architektura i przepływ danych
 
+Diagram opisuje układ docelowy. Na 4 grudnia 2026 r. kiosk i API działają na VM Cloud, a osobna VM Edge oraz tunel są już przygotowane. [Stan infrastruktury i plan migracji](../m3/m3-infrastruktura.md)
+
 ```mermaid
 flowchart LR
     U[Widz na stronie WWW lub przy kiosku]

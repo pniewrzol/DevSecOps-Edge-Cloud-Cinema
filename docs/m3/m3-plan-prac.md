@@ -2,6 +2,8 @@
 
 **Odbiór 11 grudnia 2026.** Celem jest pierwsze wydanie systemu rezerwacji na dwóch maszynach wirtualnych Debian na Proxmoxie. Kiosk Edge i strona WWW w Cloud korzystają ze wspólnej bazy rezerwacji w Cloud.
 
+Na 4 grudnia działają obie VM i tunel WireGuard. W obecnym demo kiosk działa obok API na Cloud. Przełączenie na Edge jest częścią integracji M3. [Dokumentacja infrastruktury](m3-infrastruktura.md)
+
 | Osoba | Zadanie w M3 | Co pokazuje na odbiorze |
 | --- | --- | --- |
 | Patryk Niewrzoł — lider, architekt i infrastruktura | Realizuje KINO-13. Przygotowuje VM Edge i Cloud, rozdziela podsieci przez MikroTik CHR i zestawia WireGuard między Debianami. Uzgadnia z Kamilem dostęp do wdrożeń. Aktualizuje diagram, koordynuje integrację i składa instrukcję demo. | Pokazuje komunikację przez tunel. Po odłączeniu tunelu kiosk pokazuje ostatni repertuar, a strona WWW nadal przyjmuje rezerwacje. |
