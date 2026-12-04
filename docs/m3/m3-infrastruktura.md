@@ -6,7 +6,7 @@ Stan na **4 grudnia 2026 r.** Opis na podstawie publicznej dokumentacji infrastr
 
 Na Proxmoxie są dwie maszyny wirtualne z Debianem. MikroTik CHR rozdziela ich podsieci, a WireGuard łączy obie maszyny szyfrowanym tunelem. VM Edge jest przygotowana, a dostęp z niej do API przez tunel został sprawdzony.
 
-**W obecnym demo strona/API i kiosk działają na VM Cloud.** Są to dwa osobne procesy Gunicorn. Przeniesienie kiosku na VM Edge to następny krok. Wyniki opisane niżej dotyczą środowiska demonstracyjnego i zbadanych ścieżek.
+**W obecnym demo strona/API i kiosk działają na VM Cloud.** Są to dwie usługi Gunicorn uruchamiane przez systemd. API odpowiada na lokalnym porcie 5000. Kiosk na porcie 5001 nasłuchuje na adresie VM w podsieci Cloud. Po restarcie usług sprawdzono działanie API oraz strony kiosku, repertuaru i planu miejsc. Przeniesienie kiosku na VM Edge to następny krok. Wyniki opisane niżej dotyczą środowiska demonstracyjnego i zbadanych ścieżek.
 
 | Element | Stan obecny | Po przeniesieniu kiosku |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Cloudflare Tunnel pozwala udostępnić demo bez przekierowywania portów na CHR 
 | SSH i porty Portainera przez tunel | Blokada potwierdzona próbami i licznikami zapory |
 | Publiczne `/health` strony i kiosku bez logowania | Obie trasy zwróciły HTTP 401 |
 
-Raport potwierdza testy funkcjonalne i sieciowe w badanym zakresie. Nie obejmuje testu spójności rezerwacji i trybu offline po przeniesieniu kiosku na Edge ani testu odtwarzania środowiska z kopii.
+Raport infrastruktury potwierdza testy sieciowe w badanym zakresie. W obecnym demo zespół sprawdził również rezerwację z kodem, konflikt o fotel i zachowanie kiosku po utracie oraz odzyskaniu połączenia z API. Próby na dwóch VM po migracji kiosku oraz odtwarzanie środowiska z kopii pozostają do wykonania.
 
 ## Przeniesienie kiosku na Edge
 

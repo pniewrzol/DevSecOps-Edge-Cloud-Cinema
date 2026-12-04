@@ -23,4 +23,4 @@ echo "$?"
 | Brak listy wyników | 1 | Blokada przez niepoprawną listę |
 | Uszkodzony JSON | 1 | Blokada przez błąd odczytu |
 
-Próba używa danych syntetycznych. Integrację z Trivy zweryfikujemy w M3. Wtedy CI sprawdzi kod procesu skanera i raport dla konkretnego obrazu, a test integracyjny potwierdzi, że po błędzie pominięto publikację i wdrożenie.
+Próba używa danych syntetycznych. Integracja z Trivy jest zaplanowana na M3. Skrypt przyjmuje przykładowy format testowy, a potok ma podejmować decyzję na podstawie rzeczywistego wyniku skanera. Wtedy CI sprawdzi kod procesu skanera i raport dla konkretnego obrazu, a test integracyjny potwierdzi, że po błędzie pominięto publikację i wdrożenie.

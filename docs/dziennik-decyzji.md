@@ -11,3 +11,7 @@
 ## Raport postępu M1 → M2
 
 Przygotowano kartę projektu z podziałem ról, diagram i przepływ danych, model zagrożeń oraz backlog. Lokalna próba bramki sprawdza reakcję na udany raport, wynik krytyczny i nieudany skan. Skład i role uzupełniono. Prowadzący zaakceptował pięcioosobowy zespół. Karta jest dostępna na GitHubie. Następny etap obejmuje aplikację, CI oraz pierwszy przepływ Edge–Cloud.
+
+## Postęp M3 · 4 grudnia 2026 r.
+
+KINO-04 jest zamknięte. W obecnym demo API i kiosk działają na Cloud, a osobna VM Edge i WireGuard są przygotowane. Do wykonania pozostały uzgodnienie dostępu do wdrożeń, zadania Kamila i Kajetana w CI/CD, przeniesienie kiosku i ponowne próby po migracji. [Stan M3](m3/m3-plan-prac.md#stan-na-4-grudnia-2026-r)

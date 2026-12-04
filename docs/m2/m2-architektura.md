@@ -1,6 +1,6 @@
 # M2 — architektura i przepływ danych
 
-Diagram opisuje układ docelowy. Na 4 grudnia 2026 r. kiosk i API działają na VM Cloud, a osobna VM Edge oraz tunel są już przygotowane. [Stan infrastruktury i plan migracji](../m3/m3-infrastruktura.md)
+Diagram opisuje układ docelowy M3 i M4. Na 4 grudnia 2026 r. kiosk i API działają na VM Cloud, a osobna VM Edge oraz tunel są już przygotowane. [Stan infrastruktury i plan migracji](../m3/m3-infrastruktura.md)
 
 ```mermaid
 flowchart LR
@@ -29,7 +29,7 @@ flowchart LR
     H -->|obraz po digescie| W
     U -->|HTTPS| A
     U -->|HTTPS| W
-    A -->|HTTPS przez WireGuard: repertuar i rezerwacje| W
+    A -->|HTTP przez WireGuard: repertuar i rezerwacje| W
     C -->|wyniki kontroli| J
     P -->|odczyt metryk przez WireGuard| A
     P -->|odczyt metryk lokalnie| W
@@ -41,12 +41,12 @@ flowchart LR
 | CI → GHCR | Chroniona gałąź uruchamia wydanie na osobnym krótkotrwałym runnerze. Skan obrazu i SBOM powstają przed publikacją. Zadanie publikacji używa uprawnienia zapisu wyłącznie do właściwego pakietu. |
 | GHCR → Edge i Cloud | Osobne zadanie wdrożenia z zatwierdzeniem środowiska odczytuje obraz przez HTTPS i używa przypiętego digestu. Edge i Cloud mają odrębne tożsamości do odczytu. Compose uruchamia usługi osobno na każdej VM. Patryk i Kamil uzgadniają dostęp zadania wdrożeniowego do obu VM. |
 | Widz → aplikacja | Przeglądanie fikcyjnego repertuaru, wybór miejsc i rezerwacja przez HTTPS. Panel operatora i punkty monitoringu wymagają uwierzytelnienia i są dostępne w sieci administracyjnej. |
-| Edge → API Cloud | Kiosk pobiera repertuar i dostępność miejsc oraz przesyła wybór widza przez WireGuard, po HTTPS z uwierzytelnieniem kiosku. |
+| Edge → API Cloud | W wariancie demo M3 kiosk pobiera repertuar i wysyła rezerwacje po HTTP wewnątrz szyfrowanego tunelu WireGuard. Dostęp ograniczają klucze peerów i reguły zapory. HTTPS i Basic Auth dotyczą publicznych tras przez Caddy. |
 | Cloud → baza | API używa konta z uprawnieniami potrzebnymi do obsługi rezerwacji. Baza jest dostępna tylko w prywatnej sieci Cloud. |
 | Prometheus → aplikacje | Na Cloud odczyt lokalny, na Edge odczyt przez WireGuard. Zbieramy liczbę żądań, opóźnienia i błędy 5xx. |
 | CI → log wydania | Zapisujemy czas wdrożenia, digest, wynik skanu i zdrowie obu węzłów. Identyfikator wydania pozwala powiązać log z wersją aplikacji. |
 
-MikroTik CHR rozdziela podsieci VM na Proxmoxie i przepuszcza ruch WireGuard. Tunel kończy się na obu Debianach. Kiosk używa tunelu do komunikacji z API, a Prometheus do odczytu metryk Edge. Strona WWW w Cloud działa także po przerwaniu tunelu.
+MikroTik CHR rozdziela podsieci VM na Proxmoxie i przepuszcza ruch WireGuard. Tunel kończy się na obu Debianach. Po migracji kiosk będzie używał tunelu do komunikacji z API. Odczyt metryk Edge z Cloud przez tunel jest planowany na M4 i wymaga sprawdzenia odpowiedniej reguły dostępu. Strona WWW w Cloud ma działać także po przerwaniu tunelu.
 
 ## Jak działa rezerwacja
 
@@ -54,10 +54,10 @@ Widz wybiera seans, odczytuje plan miejsc i zatwierdza wybór. Cloud sprawdza po
 
 ## Wydanie aplikacji
 
-Oba węzły uruchamiają obraz o tym samym digescie, z konfiguracją odpowiadającą roli WWW/API albo kiosku. Aplikacja udostępnia `/health`. Baza rezerwacji jest przechowywana osobno od kontenera aplikacji. Cofnięcie obrazu zachowuje dane, a zmiany schematu muszą działać z poprzednią wersją aplikacji podczas wdrożenia. Wydanie najpierw aktualizuje Cloud, sprawdza zdrowie, potem robi to samo na Edge. Wydania są wykonywane pojedynczo. Jeśli któryś test zdrowia nie przejdzie, proces odtwarza poprzedni zapisany digest na każdym już zmienionym węźle i ponownie sprawdza zdrowie. Brak poprzedniej wersji przy pierwszym wdrożeniu oznacza zatrzymanie próbnej wersji na zmienionych węzłach i alert. Log audytu pokazuje kto, kiedy, jaki digest próbował wdrożyć oraz wynik testów i cofnięcia.
+W M3 węzły mają uruchamiać obraz o tym samym digescie, z konfiguracją odpowiadającą roli WWW/API albo kiosku. Aplikacja udostępnia `/health`. Baza rezerwacji jest przechowywana osobno od kontenera aplikacji. Rollback jest zaplanowany na M5. Cofnięcie obrazu ma zachować dane, a zmiany schematu muszą działać z poprzednią wersją aplikacji podczas wdrożenia. Wydanie najpierw aktualizuje Cloud, sprawdza zdrowie, potem robi to samo na Edge. Wydania są wykonywane pojedynczo. Jeśli któryś test zdrowia nie przejdzie, proces odtwarza poprzedni zapisany digest na każdym już zmienionym węźle i ponownie sprawdza zdrowie. Brak poprzedniej wersji przy pierwszym wdrożeniu oznacza zatrzymanie próbnej wersji na zmienionych węzłach i alert. Log audytu pokazuje kto, kiedy, jaki digest próbował wdrożyć oraz wynik testów i cofnięcia.
 
 ## Monitoring i AI
 
-Prometheus, Grafana i skrypt AI działają na Cloud. Grafana pokazuje zdrowie obu węzłów, opóźnienia i błędy. Brak odczytu metryk Edge uruchamia zwykły alert dostępności. AI analizuje pogorszenie działania po aktualizacji.
+Na M4 planujemy Prometheus, Grafanę i lokalny skrypt AI na Cloud. Grafana ma pokazywać zdrowie obu węzłów, opóźnienia i błędy. Brak odczytu metryk Edge ma uruchamiać zwykły alert dostępności. Obecny plan oceny AI dotyczy pogorszenia działania po aktualizacji. Wykrywanie masowych prób rezerwacji i komunikaty na Discordzie są propozycjami do decyzji zespołu.
 
 Isolation Forest uczymy na normalnych oknach danych laboratoryjnych. Cechy to czas odpowiedzi p95, odsetek odpowiedzi 5xx i liczba żądań. Czas wdrożenia zapisujemy w logu jako kontekst. W osobnych seriach testowych oznaczamy okna normalne oraz z kontrolowanym opóźnieniem lub błędami aplikacji. Dzielimy dane według całych przebiegów, żeby okna z jednego wydania nie trafiły do obu zbiorów. Podajemy precision, recall i F1 klasy anomalii i porównujemy z regułą „p95 powyżej 500 ms lub ponad 5% odpowiedzi 5xx”. Progi zatwierdzamy przed testem. Wyniki opisują zachowanie w laboratorium. Alert pomaga operatorowi sprawdzić wydanie. Opcjonalnie skrypt w Cloud wysyła zbiorcze metryki do OpenRouter, by opisać alert. Klucz zostaje poza Git, a wykrywanie działa lokalnie przy niedostępności OpenRouter.

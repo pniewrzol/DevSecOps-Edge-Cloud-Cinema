@@ -7,10 +7,10 @@ Plan kolejnych sprintów bazuje na harmonogramie z planu przedmiotu. Właścicie
 | KINO-01 | M1 | Karta, skład i repozytorium | O1 / O5 | Karta zawiera zakres i role, a zespół uzupełnił nazwiska i zatwierdził skład z prowadzącym. | Zakończone |
 | KINO-02 | M2 | Diagram, ryzyka i backlog | O1 / O3 | Zaznaczone granice zaufania, opisane przepływy i ryzyka. Każde zadanie ma kryterium odbioru. | Przygotowane |
 | KINO-03 | M2 | Próba bramki wydania | O3 / O2 | Bramka rozróżnia poprawny raport, krytyczny wynik i nieudany skan. | Sprawdzone lokalnie |
-| KINO-04 | M3 · 11.12 | Aplikacja i testy | O5 / O1 | Repertuar, plan sali, rezerwacja z kodem, odmowa podwójnej rezerwacji, zachowanie kiosku po utracie tunelu, `/health` i testy na fikcyjnych danych. | Zakończone |
-| KINO-05 | M3 · 11.12 | Kontenery i wydanie | O2 / O5 | CI buduje i promuje obraz, oba węzły uruchamiają ten sam digest, a rezerwacje są zapisywane w bazie Cloud. | Do zrobienia |
-| KINO-13 | M3 · 11.12 | Infrastruktura Proxmox i sieć | O1 / O3 | Dwie VM Debian, podsieci rozdzielone przez CHR, działający WireGuard i dostęp uzgodniony z DevOps. | Do zrobienia |
-| KINO-06 | M3 · 11.12 | Skany i uprawnienia | O3 / O2 | SAST, SCA, skan obrazu, SBOM. Krytyczny wynik blokuje publikację. Zweryfikowany podział uprawnień. | Do zrobienia |
+| KINO-04 | M3 · 11.12 | Aplikacja i testy | O5 / O1 | Repertuar, plan sali, rezerwacja z kodem, odmowa podwójnej rezerwacji, zachowanie kiosku po utracie połączenia z API, `/health` i testy na fikcyjnych danych. | Zakończone |
+| KINO-05 | M3 · 11.12 | Kontenery i wydanie | O2 / O5 | CI buduje i promuje obraz, oba węzły uruchamiają ten sam digest, a rezerwacje są zapisywane w PostgreSQL na Cloud. Test obejmuje rezerwację i utratę tunelu po migracji kiosku. | Do zrobienia |
+| KINO-13 | M3 · 11.12 | Infrastruktura Proxmox i sieć | O1 / O3 | Dwie VM Debian, podsieci rozdzielone przez CHR, działający WireGuard i dostęp uzgodniony z DevOps. | VM i tunel sprawdzone. Dostęp do wdrożeń do potwierdzenia |
+| KINO-06 | M3 · 11.12 | Skany i uprawnienia | O3 / O2 | SAST, SCA, skan obrazu, SBOM. Krytyczna podatność lub błąd skanera blokuje publikację obrazu i wdrożenie. Zweryfikowany podział uprawnień. | Do zrobienia |
 | KINO-07 | M4 · 12.12 | Panel i alert | O4 / O2 | Panel pokazuje dane z CI, Edge i Cloud. Demonstracja jednego alertu z danymi syntetycznymi. | Do zrobienia |
 | KINO-08 | M4 · 12.12 | Model i ocena | O4 / O5 | Oznaczone serie testowe, precision, recall i F1 dla modelu i reguły bazowej. | Do zrobienia |
 | KINO-09 | M5 · 15.01 | Rollback i testy odmowy | O2 / O3 | Raporty z kontrolowanego błędu budowy lub skanu, cofnięcia po błędzie zdrowia i odmowy dostępu. | Do zrobienia |

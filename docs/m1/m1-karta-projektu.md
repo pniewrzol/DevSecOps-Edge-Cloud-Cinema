@@ -10,6 +10,8 @@ Widzowie chcą sprawdzić repertuar, wybrać seans i zarezerwować miejsce na st
 
 ## Zakres MVP
 
+Poniżej opisano zakres docelowy. [Bieżący stan prac](../m3/m3-plan-prac.md#stan-na-4-grudnia-2026-r)
+
 - Widz wybiera seans, widzi wolne i zajęte miejsca na planie sali, zaznacza jedno lub więcej miejsc i dostaje kod rezerwacji do podania przy kasie. Strona WWW (Cloud) i kiosk w holu (Edge) korzystają z jednego źródła dostępności miejsc w Cloud. Przy utracie połączenia kiosk pokazuje ostatni zapisany repertuar i informuje o niedostępności rezerwacji. Dane do demo są fikcyjne. Panel obsługi do dodawania seansów, wyszukiwanie i anulowanie rezerwacji to kolejne kroki po pierwszym przepływie. Płatności są poza pierwszą wersją.
 - GitHub Actions uruchamia testy, SAST i skan zależności (SCA), buduje obraz, skanuje go i zapisuje SBOM. Krytyczne znalezisko lub błąd skanera zatrzymuje promocję wersji.
 - Po zatwierdzeniu przez bramkę potok publikuje obraz w GHCR i wdraża go na Edge oraz Cloud po digescie. Test zdrowia przerywa nieudane wydanie. Wersję można cofnąć na oba węzły i potwierdzić to w logach.
@@ -17,7 +19,7 @@ Widzowie chcą sprawdzić repertuar, wybrać seans i zarezerwować miejsce na st
 
 ## Technologia i przepływ
 
-Python i Flask do aplikacji, PostgreSQL w Cloud do przechowywania seansów i rezerwacji, Docker Compose do uruchamiania usług na dwóch VM z Debianem na Proxmoxie, GitHub Actions do CI/CD, Bandit do SAST, Trivy do skanów i SBOM. MikroTik CHR rozdziela podsieci, a WireGuard łączy oba Debiany. Na Cloud planujemy Prometheus, Grafanę i analizę anomalii w scikit-learn.
+Aplikacja używa Pythona i Flaska. Na Cloud planujemy PostgreSQL do przechowywania rezerwacji. W pierwszej wersji fikcyjne seanse są zapisane w kodzie. Plan wdrożenia obejmuje Docker Compose do uruchamiania usług na dwóch VM z Debianem na Proxmoxie, GitHub Actions do CI/CD, Bandit do SAST, Trivy do skanów i SBOM. MikroTik CHR rozdziela podsieci, a WireGuard łączy oba Debiany. Na Cloud planujemy Prometheus, Grafanę i analizę anomalii w scikit-learn.
 
 Repozytorium → testy i skany → zatwierdzony obraz w GHCR → Edge i Cloud → monitoring i alerty. Szczegóły są na [diagramie M2](../m2/m2-architektura.md).
 
