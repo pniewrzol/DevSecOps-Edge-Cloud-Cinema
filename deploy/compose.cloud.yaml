@@ -1,0 +1,39 @@
+name: cinema-cloud
+services:
+  app:
+    image: ${CINEMA_IMAGE:?Set CINEMA_IMAGE}
+    environment:
+      DATABASE_URL: postgresql+psycopg://cinema:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres/cinema
+    ports:
+      - "${CINEMA_CADDY_BIND:-127.0.0.1}:5000:5000"
+      - "${CINEMA_WIREGUARD_BIND:-127.0.0.2}:5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json, urllib.request; data = json.load(urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)); raise SystemExit(data != {'status': 'ok', 'role': 'cloud'})"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    labels:
+      org.opencontainers.image.revision: ${CINEMA_REVISION:-local}
+      project.cinema.release: ${CINEMA_RELEASE:-local}
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-trixie
+    environment:
+      POSTGRES_DB: cinema
+      POSTGRES_USER: cinema
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "cinema", "-d", "cinema"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

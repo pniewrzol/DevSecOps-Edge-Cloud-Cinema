@@ -1,0 +1,24 @@
+name: cinema-edge
+services:
+  app:
+    image: ${CINEMA_IMAGE:?Set CINEMA_IMAGE}
+    environment:
+      CINEMA_CLOUD_URL: ${CINEMA_CLOUD_URL:?Set CINEMA_CLOUD_URL}
+      NO_PROXY: "*"
+      no_proxy: "*"
+    ports:
+      - "${CINEMA_EDGE_BIND:-127.0.0.1}:5001:5000"
+    volumes:
+      - edge-cache:/app/instance
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json, urllib.request; data = json.load(urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)); raise SystemExit(data != {'status': 'ok', 'role': 'edge'})"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    labels:
+      org.opencontainers.image.revision: ${CINEMA_REVISION:-local}
+      project.cinema.release: ${CINEMA_RELEASE:-local}
+    restart: unless-stopped
+
+volumes:
+  edge-cache:
