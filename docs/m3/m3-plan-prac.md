@@ -2,30 +2,35 @@
 
 **Odbiór 11 grudnia 2026.** Celem jest pierwsze wydanie systemu rezerwacji na dwóch maszynach wirtualnych Debian na Proxmoxie. Kiosk Edge i strona WWW w Cloud korzystają ze wspólnej bazy rezerwacji w Cloud.
 
-## Stan na 4 grudnia 2026 r.
+## Stan na 7 grudnia 2026 r.
 
-- **KINO-04 zakończone.** Kod aplikacji jest na `main` od commita `cea3331`. Zestaw 6 testów na SQLite przeszedł, także lokalnie na Pythonie 3.14. Python 3.14 zgłosił ostrzeżenia o zamykaniu połączeń SQLite po testach. Osobna próba z PostgreSQL 16 potwierdziła zapis, konflikt rezerwacji i odzyskanie działania kiosku po powrocie API.
-- **Demo Proxmox.** Działają obie VM i tunel WireGuard. API i kiosk działają obok siebie na VM Cloud, na portach 5000 i 5001. Zespół potwierdził rezerwację z kodem, konflikt o fotel i zachowanie kiosku bez dostępu do API. To potwierdza działanie aplikacji w obecnym układzie. Próbę przerwania WireGuard z kioskiem na osobnej VM powtórzymy po migracji.
-- **Do wykonania.** Trzeba uzgodnić dostęp zadania wdrożeniowego do VM, przygotować Dockerfile i Compose, PostgreSQL na Cloud oraz GitHub Actions ze skanami i publikacją do GHCR. Po wdrożeniu tego samego obrazu na obie VM powtórzymy testy aplikacji i zbierzemy wyniki z CI.
+**Demo działa na dwóch VM po ręcznym wdrożeniu.** Strona i API pracują z PostgreSQL na Cloud, a Caddy kieruje ruch publicznego kiosku na VM Edge. Obie role wdrożono z obrazu z [przebiegu 47821778926](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/47821778926). W GitHub Actions przeszły `verify` i `publish`, a `deploy` został pominięty.
 
-[Dokumentacja infrastruktury](m3-infrastruktura.md)
+| Kryterium | Stan |
+| --- | --- |
+| Aplikacja i testy (KINO-04) | Zakończone. Zestaw 6 testów na SQLite przeszedł, także na Pythonie 3.14. Python 3.14 zgłosił ostrzeżenia o zamykaniu połączeń po testach. Próby lokalne z PostgreSQL 16 potwierdziły konflikt rezerwacji i powrót działania kiosku. |
+| Infrastruktura (KINO-13) | Dwie VM, CHR i tunel sprawdzone. Publiczny kiosk działa po przełączeniu na Edge. Dostęp runnera do wdrożeń pozostaje do potwierdzenia. |
+| Kontenery i wydanie (KINO-05) | Budowa, test Compose, publikacja w GHCR i ręczne wdrożenie wykonane. Do odbioru automatycznego wydania potrzeba `deploy: success`, digestu i `/health` obu VM. Próbę konfliktu i przerwania WireGuard warto zapisać osobno na docelowych VM. |
+| Bezpieczeństwo (KINO-06) | Bandit, Trivy i SBOM przechodzą w poprawnym przebiegu. Do odbioru pozostaje udokumentowana blokada wydania po kontrolowanym błędzie skanera oraz sprawdzenie ustawień środowiska wdrożeniowego. |
+
+[Infrastruktura](m3-infrastruktura.md) · [Instrukcja wdrożenia i prób](m3-wdrozenie.md)
 
 ## Podział pracy
 
 | Osoba | Zadanie w M3 | Co pokazuje na odbiorze |
 | --- | --- | --- |
 | Patryk Niewrzoł — lider, architekt i infrastruktura | Realizuje KINO-13. Przygotował VM Edge i Cloud, podsieci MikroTik CHR i WireGuard. Uzgadnia z Kamilem dostęp do wdrożeń. Aktualizuje diagram, koordynuje integrację i składa instrukcję demo. | Pokazuje komunikację przez tunel. Po odłączeniu tunelu kiosk pokazuje ostatni repertuar, a strona WWW nadal przyjmuje rezerwacje. |
-| Kamil Kaplyta — DevOps | Realizuje KINO-05. Przygotowuje Dockerfile i Compose, w tym PostgreSQL z trwałymi danymi w Cloud. Konfiguruje GitHub Actions do budowania obrazu, publikacji w GHCR i wdrażania na obie przygotowane VM. | Pokazuje przebieg CI, działające `/health` i ten sam digest obrazu na obu VM. |
-| Kajetan Loska — bezpieczeństwo | Realizuje KINO-06. Dodaje Bandit, skan zależności i obrazu w Trivy oraz SBOM. Z Kamilem ustawia uprawnienia potoku i obsługę sekretów. Z Patrykiem sprawdza reguły dostępu między sieciami. | Krytyczny wynik lub błąd skanera blokuje publikację i wdrożenie. W logu widać powód. |
+| Kamil Kaplyta — DevOps | Realizuje KINO-05. Przygotował Dockerfile, Compose, PostgreSQL i workflow. Potwierdza automatyczne wdrożenie na obie VM. | Pokazuje przebieg CI, działające `/health` i ten sam digest obrazu na obu VM. |
+| Kajetan Loska — bezpieczeństwo | Realizuje KINO-06. Sprawdza Bandit, skany Trivy i SBOM w połączonym workflow oraz prowadzi próbę kontrolowanej blokady. Z Kamilem ustawia uprawnienia potoku i obsługę sekretów. Z Patrykiem sprawdza reguły dostępu między sieciami. | Krytyczny wynik lub błąd skanera blokuje publikację i wdrożenie. W logu widać powód. |
 | Michał Krupa — aplikacja i testy | Zakończył KINO-04. Wspiera integrację i powtarza testy aplikacji po jej wdrożeniu na obie VM. | Pokazuje rezerwację z kodem, tylko jeden zapis po dwóch równoczesnych próbach zajęcia fotela oraz zachowanie kiosku po odłączeniu. |
 | Bartek Klosa — metryki i logi | Uzgadnia z Michałem metryki dostępności, czasu odpowiedzi i błędów. Z Kamilem wiąże logi CI, Edge i Cloud z identyfikatorem wydania. Sprawdza odczyt metryk kiosku z Cloud przez WireGuard. | Pokazuje metryki obu aplikacji i zdarzenia powiązane z jednym wydaniem. Dashboard, alerty i ocena AI przypadają na M4. |
 
-## Kolejność prac
+## Pozostałe prace przed odbiorem
 
-1. **Najbliższy krok.** Patryk i Kamil uzgadniają dostęp do wdrożeń. Równolegle Kamil przygotowuje kontenery i PostgreSQL, a Kajetan przygotowuje kontrole bezpieczeństwa w CI.
-2. **Do 7 grudnia.** Po uzgodnieniu dostępu Kamil z Michałem uruchamiają rezerwację na obu VM, a Patryk przełącza trasę kiosku na Edge. Kajetan sprawdza skany, a Bartek odczyt metryk i logi wydania.
-3. **Do 9 grudnia.** Zespół przechodzi całe demo i zapisuje dowody. Patryk zbiera instrukcję i odnośniki do przebiegów CI.
-4. **11 grudnia.** Pokaz udanego wydania, konfliktu rezerwacji, utraty tunelu i wydania zatrzymanego przez skan.
+1. **Patryk i Michał** powtarzają rezerwację, konflikt i próbę odłączenia WireGuard na aktualnym wdrożeniu. Zapisują wyniki oraz digest i odpowiedzi `/health` obu VM.
+2. **Patryk i Kamil** potwierdzają dostęp runnera do obu VM. **Kamil** uruchamia automatyczny deploy i zapisuje link do przebiegu.
+3. **Kajetan i Kamil** wykonują próbę `simulate_scan_error` i potwierdzają, że publikacja i wdrożenie są pominięte. Porównują digest na obu VM przed próbą i po niej.
+4. **11 grudnia.** Na odbiorze pokazujemy działające wydanie, konflikt rezerwacji, utratę tunelu i przebieg zatrzymany przez skan.
 
 ## Kryteria odbioru
 

@@ -1,6 +1,6 @@
 # M2 — architektura i przepływ danych
 
-Diagram opisuje układ docelowy M3 i M4. Na 4 grudnia 2026 r. kiosk i API działają na VM Cloud, a osobna VM Edge oraz tunel są już przygotowane. [Stan infrastruktury i plan migracji](../m3/m3-infrastruktura.md)
+Diagram pokazuje układ M3 oraz plan monitoringu M4. Od 7 grudnia kiosk działa na osobnej VM Edge, a WWW, API i PostgreSQL na Cloud. Obraz pobrano z GHCR i wdrożono ręcznie. [Stan infrastruktury](../m3/m3-infrastruktura.md)
 
 ```mermaid
 flowchart LR
@@ -46,7 +46,7 @@ flowchart LR
 | Prometheus → aplikacje | Na Cloud odczyt lokalny, na Edge odczyt przez WireGuard. Zbieramy liczbę żądań, opóźnienia i błędy 5xx. |
 | CI → log wydania | Zapisujemy czas wdrożenia, digest, wynik skanu i zdrowie obu węzłów. Identyfikator wydania pozwala powiązać log z wersją aplikacji. |
 
-MikroTik CHR rozdziela podsieci VM na Proxmoxie i przepuszcza ruch WireGuard. Tunel kończy się na obu Debianach. Po migracji kiosk będzie używał tunelu do komunikacji z API. Odczyt metryk Edge z Cloud przez tunel jest planowany na M4 i wymaga sprawdzenia odpowiedniej reguły dostępu. Strona WWW w Cloud ma działać także po przerwaniu tunelu.
+MikroTik CHR rozdziela podsieci VM na Proxmoxie i przepuszcza ruch WireGuard. Tunel kończy się na obu Debianach. Kiosk używa tunelu do komunikacji z API. Odczyt metryk Edge z Cloud przez tunel jest planowany na M4 i wymaga sprawdzenia odpowiedniej reguły dostępu. Kryterium odbioru przewiduje, że strona WWW działa także po przerwaniu tunelu.
 
 ## Jak działa rezerwacja
 
@@ -54,7 +54,7 @@ Widz wybiera seans, odczytuje plan miejsc i zatwierdza wybór. Cloud sprawdza po
 
 ## Wydanie aplikacji
 
-W M3 węzły mają uruchamiać obraz o tym samym digescie, z konfiguracją odpowiadającą roli WWW/API albo kiosku. Aplikacja udostępnia `/health`. Baza rezerwacji jest przechowywana osobno od kontenera aplikacji. Rollback jest zaplanowany na M5. Cofnięcie obrazu ma zachować dane, a zmiany schematu muszą działać z poprzednią wersją aplikacji podczas wdrożenia. Wydanie najpierw aktualizuje Cloud, sprawdza zdrowie, potem robi to samo na Edge. Wydania są wykonywane pojedynczo. Jeśli któryś test zdrowia nie przejdzie, proces odtwarza poprzedni zapisany digest na każdym już zmienionym węźle i ponownie sprawdza zdrowie. Brak poprzedniej wersji przy pierwszym wdrożeniu oznacza zatrzymanie próbnej wersji na zmienionych węzłach i alert. Log audytu pokazuje kto, kiedy, jaki digest próbował wdrożyć oraz wynik testów i cofnięcia.
+W ręcznym wdrożeniu M3 oba węzły otrzymały obraz wskazany tym samym digestem, z konfiguracją odpowiadającą roli WWW/API albo kiosku. Aplikacja udostępnia `/health`. Baza rezerwacji jest przechowywana osobno od kontenera aplikacji. Rollback jest zaplanowany na M5. Cofnięcie obrazu ma zachować dane, a zmiany schematu muszą działać z poprzednią wersją aplikacji podczas wdrożenia. Automatyczne wdrożenie przewiduje najpierw aktualizację i sprawdzenie Cloud, następnie Edge. Przebieg wdrożeniowy na obu VM pozostaje do potwierdzenia. Wydania są wykonywane pojedynczo. Jeśli któryś test zdrowia nie przejdzie, proces odtwarza poprzedni zapisany digest na każdym już zmienionym węźle i ponownie sprawdza zdrowie. Brak poprzedniej wersji przy pierwszym wdrożeniu oznacza zatrzymanie próbnej wersji na zmienionych węzłach i alert. Log audytu pokazuje kto, kiedy, jaki digest próbował wdrożyć oraz wynik testów i cofnięcia.
 
 ## Monitoring i AI
 

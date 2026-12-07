@@ -1,19 +1,20 @@
 # M3 — infrastruktura demonstracyjna
 
-Stan na **4 grudnia 2026 r.** Opis na podstawie publicznej dokumentacji infrastruktury, wersja 1.1.
+Stan na **7 grudnia 2026 r.** Opis uwzględnia wcześniejszy raport infrastruktury (wersja 1.1) oraz ręczne wdrożenie i przełączenie kiosku na Edge.
 
 ## Co już działa
 
-Na Proxmoxie są dwie maszyny wirtualne z Debianem. MikroTik CHR rozdziela ich podsieci, a WireGuard łączy obie maszyny szyfrowanym tunelem. VM Edge jest przygotowana, a dostęp z niej do API przez tunel został sprawdzony.
+Na Proxmoxie działają dwie VM z Debianem. MikroTik CHR rozdziela podsieci, a WireGuard łączy maszyny. Zespół potwierdził działanie demo po przełączeniu kiosku. Aplikację na obu VM uruchomiono przez Docker Compose z obrazu opublikowanego przez GitHub Actions.
 
-**W obecnym demo strona/API i kiosk działają na VM Cloud.** Są to dwie usługi Gunicorn uruchamiane przez systemd. API odpowiada na lokalnym porcie 5000. Kiosk na porcie 5001 nasłuchuje na adresie VM w podsieci Cloud. Po restarcie usług sprawdzono działanie API oraz strony kiosku, repertuaru i planu miejsc. Przeniesienie kiosku na VM Edge to następny krok. Wyniki opisane niżej dotyczą środowiska demonstracyjnego i zbadanych ścieżek.
+| Element | Stan po przełączeniu |
+| --- | --- |
+| Strona i API | Kontener na VM Cloud, TCP 5000 |
+| PostgreSQL | Kontener na VM Cloud z trwałym wolumenem, dostępny dla aplikacji w sieci Compose |
+| Kiosk | Kontener na VM Edge, TCP 5001, z wolumenem na kopię repertuaru |
+| WireGuard | Kiosk pobiera repertuar i wysyła rezerwacje do API Cloud przez tunel |
+| Dostęp z przeglądarki | Chroniona trasa strony prowadzi przez Caddy do Cloud, a trasa kiosku do Edge |
 
-| Element | Stan obecny | Po przeniesieniu kiosku |
-| --- | --- | --- |
-| Strona i API | Gunicorn na VM Cloud, TCP 5000 | Pozostają na VM Cloud |
-| Kiosk | Gunicorn na VM Cloud, TCP 5001 | Działa na VM Edge, TCP 5001 |
-| WireGuard | Tunel między VM działa. Zweryfikowano dostęp Edge do API | Kiosk pobiera repertuar i wysyła rezerwacje przez tunel |
-| Dostęp z przeglądarki | Dwie chronione trasy demo prowadzą przez Caddy do Cloud | Trasa strony zostaje na Cloud, trasa kiosku prowadzi na Edge |
+W poprzednim układzie obie usługi Gunicorn działały pod systemd na Cloud. Po udanym przełączeniu należy upewnić się, że poprzedni proces kiosku jest zatrzymany, a wyjątek Caddy → Cloud na porcie 5001 usunięty.
 
 ## Jak biegnie ruch
 
@@ -24,9 +25,13 @@ flowchart LR
     T -->|HTTPS z weryfikacją certyfikatu| P[Caddy i Basic Auth]
     subgraph C["VM Cloud"]
         A[Strona i API 5000]
-        K[Kiosk 5001]
+        D[(PostgreSQL)]
+        A --> D
     end
-    E[VM Edge przygotowana do migracji] -->|API po HTTP wewnątrz WireGuard| A
+    subgraph E["VM Edge"]
+        K[Kiosk i kopia repertuaru 5001]
+    end
+    K -->|API po HTTP wewnątrz WireGuard| A
     P -->|HTTP w wydzielonej sieci| A
     P -->|HTTP w wydzielonej sieci| K
 ```
@@ -37,16 +42,17 @@ MikroTik CHR domyślnie odrzuca ruch między segmentami i dopuszcza określone w
 | --- | --- |
 | Edge → Cloud poza tunelem | Dozwolony transport WireGuard na UDP 51820. Bezpośredni HTTP i SSH są blokowane |
 | Edge → Cloud przez tunel | Dozwolony dostęp do API na TCP 5000. Dopuszczono też ograniczony ruch diagnostyczny i odpowiedzi na istniejące połączenia. Porty administracyjne są blokowane |
-| Caddy → VM Cloud | Dozwolony dostęp do procesu strony/API na TCP 5000 i obecnego kiosku na TCP 5001 |
+| Caddy → VM Cloud | Dostęp do strony/API na TCP 5000 |
+| Caddy → VM Edge | Po przełączeniu dostęp do kiosku na TCP 5001 |
 | VM → Internet i sieci prywatne | Ruch wychodzący do Internetu jest ograniczony zgodnie z polityką. Nowe połączenia do sieci prywatnych i zarządzania routerem są blokowane z wyjątkiem diagnostyki bramy |
 
 ## Uruchamianie i dostęp do demo
 
-`systemd` uruchamia `cinema-cloud.service` i `cinema-kiosk.service`. Obie usługi są zgrupowane pod `cinema.target`. Na VM Cloud `wg-quick@wg0.service` uruchamia tunel, a `devsecops-wireguard-firewall.service` ładuje reguły ograniczające ruch VPN.
+Docker Compose uruchamia aplikację, bazę i kiosk. Usługi `cinema-cloud.service` i `cinema-kiosk.service` należą do poprzedniego wariantu demonstracyjnego. Na VM Cloud `wg-quick@wg0.service` uruchamia tunel, a `devsecops-wireguard-firewall.service` ładuje reguły ograniczające ruch VPN.
 
-Cloudflare Tunnel pozwala udostępnić demo bez przekierowywania portów na CHR i routerze nadrzędnym. Łącznik kontaktuje się z Caddy po HTTPS i sprawdza certyfikat wystawiony przez prywatny urząd certyfikacji. Caddy wymaga Basic Auth, weryfikuje hasła zapisane jako skróty bcrypt i usuwa nagłówek `Authorization` przed przekazaniem żądania do aplikacji. Odcinek Caddy → Gunicorn używa HTTP w wydzielonej sieci. Basic Auth jest rozwiązaniem dla demo. W przyszłości można zastosować dostęp z uwierzytelnianiem wieloskładnikowym.
+Cloudflare Tunnel pozwala udostępnić demo bez przekierowywania portów na CHR i routerze nadrzędnym. Łącznik kontaktuje się z Caddy po HTTPS i sprawdza certyfikat wystawiony przez prywatny urząd certyfikacji. Caddy wymaga Basic Auth, weryfikuje hasła zapisane jako skróty bcrypt i usuwa nagłówek `Authorization` przed przekazaniem żądania do aplikacji. Odcinek Caddy → kontenery aplikacji używa HTTP w wydzielonej sieci. Basic Auth jest rozwiązaniem dla demo. W przyszłości można zastosować dostęp z uwierzytelnianiem wieloskładnikowym.
 
-## Wyniki sprawdzeń
+## Wyniki z raportu przed przełączeniem
 
 | Próba | Wynik opisany w raporcie |
 | --- | --- |
@@ -57,13 +63,13 @@ Cloudflare Tunnel pozwala udostępnić demo bez przekierowywania portów na CHR 
 | SSH i porty Portainera przez tunel | Blokada potwierdzona próbami i licznikami zapory |
 | Publiczne `/health` strony i kiosku bez logowania | Obie trasy zwróciły HTTP 401 |
 
-Raport infrastruktury potwierdza testy sieciowe w badanym zakresie. W obecnym demo zespół sprawdził również rezerwację z kodem, konflikt o fotel i zachowanie kiosku po utracie oraz odzyskaniu połączenia z API. Próby na dwóch VM po migracji kiosku oraz odtwarzanie środowiska z kopii pozostają do wykonania.
+Te wyniki dotyczą wcześniejszego układu. Zachowanie kiosku bez dostępu do API sprawdzono przed migracją. Po przełączeniu kiosk działa na osobnej VM. Wynik kontrolowanej próby przerwania i przywrócenia WireGuard w tym układzie pozostaje do zapisania. Odtwarzanie środowiska z kopii pozostaje osobną próbą.
 
 ## Przeniesienie kiosku na Edge
 
-1. Uruchomić usługę kiosku na VM Edge i wskazać adres API Cloud w tunelu WireGuard.
-2. Sprawdzić `/health`, odczyt repertuaru i rezerwację. Przerwać tunel i potwierdzić, że kiosk pokazuje ostatni repertuar oraz blokuje rezerwację, a strona nadal działa. Po przywróceniu tunelu powtórzyć rezerwację.
-3. Dopuścić ruch Caddy → kiosk na Edge na TCP 5001 i przełączyć trasę kiosku. Potwierdzić odpowiedź 401 bez logowania i działanie po zalogowaniu.
-4. Usunąć wyjątek Caddy → Cloud na porcie 5001, zatrzymać poprzedni proces kiosku i ponownie sprawdzić izolację. Przećwiczyć cofnięcie przełączenia.
+1. Uruchomiono kiosk na VM Edge i wskazano API Cloud w tunelu WireGuard.
+2. Na CHR dopuszczono ruch Caddy → Edge na TCP 5001. Upstream kiosku w Caddy przełączono na Edge. Zespół potwierdził działanie demo.
+3. Do potwierdzenia po przełączeniu pozostają blokada poprzedniej trasy Caddy → Cloud na porcie 5001, zatrzymanie starego kiosku oraz zapis próby utraty tunelu i odzyskania rezerwacji.
+4. Jeżeli podczas przełączenia publiczny kiosk zwraca błąd, przed zamknięciem poprzedniej trasy można przywrócić upstream Cloud na porcie 5001. Próba rollbacku wersji aplikacji jest zaplanowana na M5.
 
 [Plan M3](m3-plan-prac.md) · [Architektura docelowa](../m2/m2-architektura.md) · [Backlog](../m2/m2-backlog.md)

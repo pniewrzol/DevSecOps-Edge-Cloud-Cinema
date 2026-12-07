@@ -14,4 +14,8 @@ Przygotowano kartę projektu z podziałem ról, diagram i przepływ danych, mode
 
 ## Postęp M3 · 4 grudnia 2026 r.
 
-KINO-04 jest zamknięte. W obecnym demo API i kiosk działają na Cloud, a osobna VM Edge i WireGuard są przygotowane. Do wykonania pozostały uzgodnienie dostępu do wdrożeń, zadania Kamila i Kajetana w CI/CD, przeniesienie kiosku i ponowne próby po migracji. [Stan M3](m3/m3-plan-prac.md#stan-na-4-grudnia-2026-r)
+KINO-04 jest zamknięte. W obecnym demo API i kiosk działają na Cloud, a osobna VM Edge i WireGuard są przygotowane. Do wykonania pozostały uzgodnienie dostępu do wdrożeń, zadania Kamila i Kajetana w CI/CD, przeniesienie kiosku i ponowne próby po migracji. [Stan M3 z 4 grudnia](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/blob/0ceec25/docs/m3/m3-plan-prac.md#stan-na-4-grudnia-2026-r)
+
+## Postęp M3 · 7 grudnia 2026 r.
+
+Obraz z udanego przebiegu GitHub Actions wdrożono ręcznie na obu VM. Cloud korzysta z PostgreSQL, a trasę publicznego kiosku przełączono na Edge. Ręczne przełączenie pozwoliło uruchomić demo przed odbiorem. Automatyczne wdrożenie i dowody z prób blokady oraz utraty tunelu pozostają otwarte. [Stan M3](m3/m3-plan-prac.md#stan-na-7-grudnia-2026-r)
