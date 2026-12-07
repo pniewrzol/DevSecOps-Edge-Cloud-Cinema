@@ -62,7 +62,8 @@ assert results[1][1]["occupied"] == ["A11"], results
 PY
 
 docker network disconnect "$edge_network" "$cloud_container"
-"${edge[@]}" up -d --force-recreate --wait --wait-timeout 120
+"${edge[@]}" rm --stop --force app
+"${edge[@]}" up -d --wait --wait-timeout 120
 curl -fsS http://127.0.0.1:5001/api/repertoire |
   python -c 'import json,sys; data=json.load(sys.stdin); assert not data["online"] and data["shows"], data'
 offline_status=$(curl -sS -o /dev/null -w '%{http_code}' \
