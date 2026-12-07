@@ -9,8 +9,8 @@
 | Kryterium | Stan |
 | --- | --- |
 | Aplikacja i testy (KINO-04) | Zakończone. Zestaw 6 testów na SQLite przeszedł, także na Pythonie 3.14. Python 3.14 zgłosił ostrzeżenia o zamykaniu połączeń po testach. Próby lokalne z PostgreSQL 16 potwierdziły konflikt rezerwacji i powrót działania kiosku. |
-| Infrastruktura (KINO-13) | Dwie VM, CHR i tunel sprawdzone. Publiczny kiosk działa po przełączeniu na Edge. Dostęp runnera do wdrożeń pozostaje do potwierdzenia. |
-| Kontenery i wydanie (KINO-05) | Budowa, test Compose, publikacja w GHCR i ręczne wdrożenie wykonane. Do odbioru automatycznego wydania potrzeba `deploy: success`, digestu i `/health` obu VM. Próbę konfliktu i przerwania WireGuard warto zapisać osobno na docelowych VM. |
+| Infrastruktura (KINO-13) | Dwie VM i CHR sprawdzone. Publiczny kiosk działa na Edge. Po przywróceniu WireGuard potwierdzono poprawne odpowiedzi API i `/health`. Dostęp runnera do wdrożeń pozostaje do potwierdzenia. |
+| Kontenery i wydanie (KINO-05) | Budowa, test Compose, publikacja w GHCR i ręczne wdrożenie wykonane. Do odbioru automatycznego wydania potrzeba `deploy: success`, digestu i `/health` obu VM. Wynik sprawdzenia po przywróceniu tunelu zapisano w opisie infrastruktury. |
 | Bezpieczeństwo (KINO-06) | Bandit, Trivy i SBOM przechodzą w poprawnym przebiegu. Do odbioru pozostaje udokumentowana blokada wydania po kontrolowanym błędzie skanera oraz sprawdzenie ustawień środowiska wdrożeniowego. |
 
 [Infrastruktura](m3-infrastruktura.md) · [Instrukcja wdrożenia i prób](m3-wdrozenie.md)
@@ -27,10 +27,10 @@
 
 ## Pozostałe prace przed odbiorem
 
-1. **Patryk i Michał** powtarzają rezerwację, konflikt i próbę odłączenia WireGuard na aktualnym wdrożeniu. Zapisują wyniki oraz digest i odpowiedzi `/health` obu VM.
-2. **Patryk i Kamil** potwierdzają dostęp runnera do obu VM. **Kamil** uruchamia automatyczny deploy i zapisuje link do przebiegu.
-3. **Kajetan i Kamil** wykonują próbę `simulate_scan_error` i potwierdzają, że publikacja i wdrożenie są pominięte. Porównują digest na obu VM przed próbą i po niej.
-4. **11 grudnia.** Na odbiorze pokazujemy działające wydanie, konflikt rezerwacji, utratę tunelu i przebieg zatrzymany przez skan.
+1. **Patryk i Kamil** potwierdzają dostęp runnera do obu VM. **Kamil** uruchamia automatyczny deploy i zapisuje link do przebiegu, digest i wyniki `/health` obu VM.
+2. **Kajetan i Kamil** wykonują próbę `simulate_scan_error` i potwierdzają, że publikacja i wdrożenie są pominięte. Porównują digest na obu VM przed próbą i po niej.
+
+**11 grudnia** na odbiorze pokazujemy działające wydanie, konflikt rezerwacji, zachowanie kiosku przy utracie tunelu i przebieg zatrzymany przez skan.
 
 ## Kryteria odbioru
 

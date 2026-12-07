@@ -61,7 +61,7 @@ docker compose --env-file .env -f "compose.$ROLE.yaml" pull
    `użytkownik@host`, standardowy port SSH). Runner musi mieć trasę SSH do obu VM.
    Domyślnie działa na `ubuntu-latest`. W razie potrzeby ustaw zmienną repozytorium
    `CINEMA_DEPLOY_RUNNER` na etykietę runnera z dostępem do sieci wdrożeniowej,
-   przeznaczonego do zaufanych workflow.
+   przeznaczonego do zaufanych workflow. Repozytorium jest publiczne. Sama etykieta runnera służy do wyboru maszyny. Przed podłączeniem runnera z dostępem do prywatnej sieci potwierdź sposób ograniczenia go do zaufanych zadań wdrożeniowych.
 3. Po przygotowaniu obu VM ustaw zmienną repozytorium `CINEMA_DEPLOY_ENABLED=true`
    i uruchom workflow ręcznie na najnowszym `main`. Cloud wdraża się przed Edge.
    Podsumowanie przebiegu wyświetla digest, a logi obu wdrożeń zawierają ten sam
@@ -80,7 +80,7 @@ próbie.
 - Porównaj digest aplikacji oraz wyniki `/health` dla Cloud i Edge.
 - Powtórz z WWW i kiosku rezerwację tego samego wolnego fotela. Obie strony
   korzystają z Cloud i tylko jedna próba powinna dostać kod.
-- Przerwij WireGuard po zapisaniu repertuaru w kiosku. Kiosk ma pokazać cache
+- Po zapisaniu repertuaru w kiosku zatrzymaj na Edge usługę WireGuard z konsoli VM. Zachowaj plik konfiguracji tunelu. Kiosk ma pokazać cache
   i odmówić rezerwacji, a WWW ma nadal przyjmować rezerwacje. Po przywróceniu
   połączenia sprawdź ponownie rezerwację z kiosku.
 - Zapisz odnośnik do poprawnego przebiegu, jego SBOM i log z próby blokady.

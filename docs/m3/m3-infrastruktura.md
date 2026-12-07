@@ -63,13 +63,19 @@ Cloudflare Tunnel pozwala udostępnić demo bez przekierowywania portów na CHR 
 | SSH i porty Portainera przez tunel | Blokada potwierdzona próbami i licznikami zapory |
 | Publiczne `/health` strony i kiosku bez logowania | Obie trasy zwróciły HTTP 401 |
 
-Te wyniki dotyczą wcześniejszego układu. Zachowanie kiosku bez dostępu do API sprawdzono przed migracją. Po przełączeniu kiosk działa na osobnej VM. Wynik kontrolowanej próby przerwania i przywrócenia WireGuard w tym układzie pozostaje do zapisania. Odtwarzanie środowiska z kopii pozostaje osobną próbą.
+Te wyniki dotyczą wcześniejszego układu. Zachowanie kiosku bez dostępu do API sprawdzono przed migracją. Po przełączeniu kiosk działa na osobnej VM. Po odtworzeniu interfejsu WireGuard zespół potwierdził działanie API oraz poprawne odpowiedzi `/health`. To wynik sprawdzenia po przywróceniu łączności. Odtwarzanie środowiska z kopii pozostaje osobną próbą.
 
 ## Przeniesienie kiosku na Edge
 
 1. Uruchomiono kiosk na VM Edge i wskazano API Cloud w tunelu WireGuard.
 2. Na CHR dopuszczono ruch Caddy → Edge na TCP 5001. Upstream kiosku w Caddy przełączono na Edge. Zespół potwierdził działanie demo.
-3. Do potwierdzenia po przełączeniu pozostają blokada poprzedniej trasy Caddy → Cloud na porcie 5001, zatrzymanie starego kiosku oraz zapis próby utraty tunelu i odzyskania rezerwacji.
+3. Po przełączeniu sprawdź, czy poprzedni proces kiosku jest zatrzymany i czy trasa Caddy → Cloud jest ograniczona do portu 5000.
 4. Jeżeli podczas przełączenia publiczny kiosk zwraca błąd, przed zamknięciem poprzedniej trasy można przywrócić upstream Cloud na porcie 5001. Próba rollbacku wersji aplikacji jest zaplanowana na M5.
+
+## Próba utraty połączenia i odtworzenie tunelu
+
+Próbę wykonuj z konsoli Proxmoxa na Edge. Najpierw otwórz repertuar kiosku. Zatrzymaj usługę `wg-quick@wg0.service`, odśwież kiosk i sprawdź jego zachowanie offline. Potem przywróć usługę i sprawdź `/api/repertoire` z wynikiem `online: true` oraz odpowiedzi `/health`. Plik konfiguracji tunelu zachowaj przez całą próbę.
+
+Jeżeli usunięto sam interfejs, a `/etc/wireguard/wg0.conf` istnieje, przywróć interfejs przez `sudo systemctl restart wg-quick@wg0.service`. Jeśli brakuje pliku, przywróć kopię konfiguracji tej VM. Do repozytorium zapisujemy wyłącznie wyniki prób, bez konfiguracji zawierającej klucze.
 
 [Plan M3](m3-plan-prac.md) · [Architektura docelowa](../m2/m2-architektura.md) · [Backlog](../m2/m2-backlog.md)

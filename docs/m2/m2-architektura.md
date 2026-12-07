@@ -38,8 +38,8 @@ flowchart LR
 | Przepływ | Dane i zabezpieczenie |
 | --- | --- |
 | Repozytorium → CI | PR uruchamia testy, Bandit i skan zależności. Runner PR ma dostęp tylko do odczytu, bez sekretów wydania. |
-| CI → GHCR | Chroniona gałąź uruchamia wydanie na osobnym krótkotrwałym runnerze. Skan obrazu i SBOM powstają przed publikacją. Zadanie publikacji używa uprawnienia zapisu wyłącznie do właściwego pakietu. |
-| GHCR → Edge i Cloud | Osobne zadanie wdrożenia z zatwierdzeniem środowiska odczytuje obraz przez HTTPS i używa przypiętego digestu. Edge i Cloud mają odrębne tożsamości do odczytu. Compose uruchamia usługi osobno na każdej VM. Patryk i Kamil uzgadniają dostęp zadania wdrożeniowego do obu VM. |
+| CI → GHCR | Workflow buduje i skanuje obraz na runnerze GitHub Actions. Publikacja jest ograniczona do `main`. Skan obrazu i SBOM powstają przed publikacją. Zadanie publikacji używa uprawnienia zapisu wyłącznie do właściwego pakietu. |
+| GHCR → Edge i Cloud | W działającym demo obie VM pobrały obraz ręcznie po przypiętym digescie. Docelowy krok `deploy` używa środowiska `cinema-m3` i dostępu SSH do obu VM. Dostęp runnera i reguły środowiska pozostają do potwierdzenia. |
 | Widz → aplikacja | Przeglądanie fikcyjnego repertuaru, wybór miejsc i rezerwacja przez HTTPS. Panel operatora i punkty monitoringu wymagają uwierzytelnienia i są dostępne w sieci administracyjnej. |
 | Edge → API Cloud | W wariancie demo M3 kiosk pobiera repertuar i wysyła rezerwacje po HTTP wewnątrz szyfrowanego tunelu WireGuard. Dostęp ograniczają klucze peerów i reguły zapory. HTTPS i Basic Auth dotyczą publicznych tras przez Caddy. |
 | Cloud → baza | API używa konta z uprawnieniami potrzebnymi do obsługi rezerwacji. Baza jest dostępna tylko w prywatnej sieci Cloud. |

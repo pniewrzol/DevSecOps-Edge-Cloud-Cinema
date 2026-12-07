@@ -23,4 +23,4 @@ echo "$?"
 | Brak listy wyników | 1 | Blokada przez niepoprawną listę |
 | Uszkodzony JSON | 1 | Blokada przez błąd odczytu |
 
-Próba używa danych syntetycznych. Integracja z Trivy jest zaplanowana na M3. Skrypt przyjmuje przykładowy format testowy, a potok ma podejmować decyzję na podstawie rzeczywistego wyniku skanera. Wtedy CI sprawdzi kod procesu skanera i raport dla konkretnego obrazu, a test integracyjny potwierdzi, że po błędzie pominięto publikację i wdrożenie.
+Próba M2 nadal używa danych syntetycznych. W M3 GitHub Actions uruchamia już Trivy na zależnościach i obrazie. Potok korzysta bezpośrednio z kodu wyjścia Trivy. Błąd skanowania albo krytyczne znalezisko zatrzymuje zadanie weryfikacji. Skrypt z `poc/` pozostaje przykładem z M2. Udany przebieg wygenerował SBOM i opublikował obraz. Do odbioru pozostaje kontrolowana próba blokady opisana w [instrukcji wydania](../m3/m3-wdrozenie.md#ustawienia-github-actions).

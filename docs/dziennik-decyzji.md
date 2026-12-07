@@ -18,4 +18,4 @@ KINO-04 jest zamknięte. W obecnym demo API i kiosk działają na Cloud, a osobn
 
 ## Postęp M3 · 7 grudnia 2026 r.
 
-Obraz z udanego przebiegu GitHub Actions wdrożono ręcznie na obu VM. Cloud korzysta z PostgreSQL, a trasę publicznego kiosku przełączono na Edge. Ręczne przełączenie pozwoliło uruchomić demo przed odbiorem. Automatyczne wdrożenie i dowody z prób blokady oraz utraty tunelu pozostają otwarte. [Stan M3](m3/m3-plan-prac.md#stan-na-7-grudnia-2026-r)
+Obraz z udanego przebiegu GitHub Actions wdrożono ręcznie na obu VM. Cloud korzysta z PostgreSQL, a trasę publicznego kiosku przełączono na Edge. Ręczne przełączenie pozwoliło uruchomić demo przed odbiorem. Po przywróceniu interfejsu WireGuard zespół sprawdził API i `/health`. Do potwierdzenia pozostały automatyczne wdrożenie i próba blokady wydania. [Stan M3](m3/m3-plan-prac.md#stan-na-7-grudnia-2026-r)
