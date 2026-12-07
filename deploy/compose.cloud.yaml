@@ -21,7 +21,7 @@ services:
     restart: unless-stopped
 
   postgres:
-    image: postgres:16-bookworm
+    image: postgres:16-trixie
     environment:
       POSTGRES_DB: cinema
       POSTGRES_USER: cinema
