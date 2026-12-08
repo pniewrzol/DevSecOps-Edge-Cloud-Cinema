@@ -28,21 +28,19 @@ Pierwsze uruchomienie tworzy bazę w nowym wolumenie. Jeśli trzeba zachować
 rezerwacje z istniejącego demo, przygotuj ich eksport i uzgodnij import przed
 przełączeniem. Skoordynuj zatrzymanie starego Gunicorna, żeby zwolnić port 5000
 na Cloud. Kiosk na Edge używa portu 5001. Po jego sprawdzeniu przełącz trasę
-Caddy na Edge zgodnie z [planem migracji](m3-infrastruktura.md#przeniesienie-kiosku-na-edge).
+Caddy do kiosku na Edge na porcie 5001. Strona i API pozostają na Cloud na porcie 5000. [Schemat infrastruktury](m3-infrastruktura.md#jak-biegnie-ruch)
 
-## Ręczne wdrożenie pierwszego demo
+## Ręczne wdrożenie awaryjne
 
-Pierwsze wydanie demonstracyjne z 7 grudnia pochodziło z commita `0c76ef7`. Na obie VM pobrano poniższy obraz z GHCR. Dla nowszych wydań użyj digestu z podsumowania wybranego przebiegu.
-
-```text
-ghcr.io/pniewrzol/devsecops-edge-cloud-cinema@sha256:617cebd708e202a71e6422296ba52134fbc11a0456a2683577603b694e5a0af1
-```
+7 grudnia pierwsze demo uruchomiono ręcznie z obrazu z przebiegu #5. Przy ponownym wdrożeniu wybierz sprawdzone wydanie i skopiuj pełny adres obrazu z digesta widocznego w podsumowaniu zadania `publish`. Użyj tego samego adresu na obu VM. [Przebieg pierwszego wydania #5](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/47821778926)
 
 Skopiuj `deploy/compose.cloud.yaml` na Cloud i `deploy/compose.edge.yaml` na Edge do `/opt/cinema`. Użyj plików z wersji odpowiadającej wybranemu wydaniu. W terminalu danej VM ustaw `ROLE=cloud` albo `ROLE=edge`. Poniższe polecenia sprawdzają ustawienia i pobierają obrazy przed zatrzymaniem starej usługi.
 
 ```bash
 cd /opt/cinema
-export CINEMA_IMAGE='ghcr.io/pniewrzol/devsecops-edge-cloud-cinema@sha256:617cebd708e202a71e6422296ba52134fbc11a0456a2683577603b694e5a0af1'
+read -r -p 'Wklej pełny adres obrazu z GHCR: ' CINEMA_IMAGE &&
+[[ "$CINEMA_IMAGE" =~ ^ghcr\.io/pniewrzol/devsecops-edge-cloud-cinema@sha256:[0-9a-f]{64}$ ]] &&
+export CINEMA_IMAGE &&
 docker compose --env-file .env -f "compose.$ROLE.yaml" config --quiet &&
 docker compose --env-file .env -f "compose.$ROLE.yaml" pull
 ```
@@ -50,7 +48,7 @@ docker compose --env-file .env -f "compose.$ROLE.yaml" pull
 1. Na Cloud zwolnij port 5000, jeśli nadal korzysta z niego poprzednia usługa Gunicorn. Na pierwszym uruchomieniu PostgreSQL sprawdź, czy potrzebny jest import dotychczasowych rezerwacji.
 2. W tym samym terminalu uruchom `docker compose --env-file .env -f "compose.$ROLE.yaml" up -d --wait --wait-timeout 120`. Zacznij od Cloud i sprawdź `/health`. Następnie uruchom Edge i sprawdź `/health` oraz `/api/repertoire`. Wynik `online: true` potwierdza, że kiosk odczytuje dane z Cloud.
 3. Po sprawdzeniu kiosku przełącz upstream Caddy na Edge. Przez publiczną trasę sprawdź logowanie i wykonaj próbną rezerwację. Poprzednią trasę oraz proces kiosku na Cloud wyłącz po udanej próbie.
-4. Porównaj obraz na obu VM. W każdej roli użyj `docker compose --env-file .env -f "compose.$ROLE.yaml" ps -q app`, a następnie `docker inspect --format '{{.Config.Image}}' ID_KONTENERA`. Oczekiwany jest ten sam digest.
+4. Porównaj uruchomiony obraz na obu VM poleceniem `docker ps --filter label=com.docker.compose.service=app --format '{{.Names}} {{.Image}}'`. Oczekiwany jest ten sam digest obrazu aplikacji.
 
 ## Ustawienia GitHub Actions
 

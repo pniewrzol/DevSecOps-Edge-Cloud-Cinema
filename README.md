@@ -14,7 +14,7 @@ Budujemy proces bezpiecznego wydawania systemu rezerwacji miejsc w fikcyjnym kin
 
 Dokumenty etapów trzymamy w `docs/mN/` i nazywamy `mN-nazwa-dokumentu.md`. Używamy małych liter, myślników i nazw bez polskich znaków. Kod próby jest w `poc/`. Numery zadań mają format `KINO-01`. Gałąź robocza może mieć nazwę `kino-01-repertuar`. Każde zadanie ma właściciela, kryterium odbioru i przegląd drugiej osoby. Przed spotkaniami aktualizujemy backlog i dziennik decyzji oraz udostępniamy materiały do przeglądu.
 
-Wymagania projektu opracowano na podstawie katalogu tematów (temat 04) i planu przedmiotu (sekcje 2–7 i 9).
+Wymagania projektu opracowano na podstawie [katalogu tematów WSTI](docs/WSTI_PZBI_katalog_8_projektow.pdf) (temat 04) i [planu przedmiotu](docs/WSTI_PZBI_plan_przedmiotu.pdf) (sekcje 2–7 i 9).
 
 ## KINO-04 — repertuar i rezerwacja miejsc
 

@@ -1,10 +1,10 @@
 # M3 — infrastruktura demonstracyjna
 
-Stan na **7 grudnia 2026 r.** Opis uwzględnia wcześniejszy raport infrastruktury (wersja 1.1) oraz ręczne wdrożenie i przełączenie kiosku na Edge.
+Stan na **8 grudnia 2026 r.** Opis uwzględnia ręczne przełączenie kiosku na Edge i udane automatyczne wdrożenie z GitHub Actions.
 
 ## Co już działa
 
-Na Proxmoxie działają dwie VM z Debianem. MikroTik CHR rozdziela podsieci, a WireGuard łączy maszyny. Zespół potwierdził działanie demo po przełączeniu kiosku. Aplikację na obu VM uruchomiono przez Docker Compose z obrazu opublikowanego przez GitHub Actions.
+Na Proxmoxie działają dwie VM aplikacyjne z Debianem oraz osobna VM z runnerem. MikroTik CHR rozdziela podsieci, a WireGuard łączy Edge z Cloud na potrzeby aplikacji. Runner dociera przez SSH do obu VM, na których Docker Compose uruchamia ten sam obraz z GHCR. [Udane wdrożenie #10](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/48167906968)
 
 | Element | Stan po przełączeniu |
 | --- | --- |
@@ -14,7 +14,7 @@ Na Proxmoxie działają dwie VM z Debianem. MikroTik CHR rozdziela podsieci, a W
 | WireGuard | Kiosk pobiera repertuar i wysyła rezerwacje do API Cloud przez tunel |
 | Dostęp z przeglądarki | Chroniona trasa strony prowadzi przez Caddy do Cloud, a trasa kiosku do Edge |
 
-W poprzednim układzie obie usługi Gunicorn działały pod systemd na Cloud. Po udanym przełączeniu należy upewnić się, że poprzedni proces kiosku jest zatrzymany, a wyjątek Caddy → Cloud na porcie 5001 usunięty.
+Pierwsze demo miało oba procesy Gunicorn na Cloud. Po przeniesieniu kiosku jego publiczna trasa prowadzi do Edge. Pozostałości starego wariantu sprawdzamy przy przeglądzie usług i reguł CHR.
 
 ## Jak biegnie ruch
 
@@ -31,6 +31,9 @@ flowchart LR
     subgraph E["VM Edge"]
         K[Kiosk i kopia repertuaru 5001]
     end
+    R[VM Runner w osobnej podsieci] -->|HTTPS| G[GitHub Actions]
+    R -->|SSH przez CHR| A
+    R -->|SSH przez CHR| K
     K -->|API po HTTP wewnątrz WireGuard| A
     P -->|HTTP w wydzielonej sieci| A
     P -->|HTTP w wydzielonej sieci| K
@@ -43,7 +46,9 @@ MikroTik CHR domyślnie odrzuca ruch między segmentami i dopuszcza określone w
 | Edge → Cloud poza tunelem | Dozwolony transport WireGuard na UDP 51820. Bezpośredni HTTP i SSH są blokowane |
 | Edge → Cloud przez tunel | Dozwolony dostęp do API na TCP 5000. Dopuszczono też ograniczony ruch diagnostyczny i odpowiedzi na istniejące połączenia. Porty administracyjne są blokowane |
 | Caddy → VM Cloud | Dostęp do strony/API na TCP 5000 |
-| Caddy → VM Edge | Po przełączeniu dostęp do kiosku na TCP 5001 |
+| Caddy → VM Edge | Dostęp do kiosku na TCP 5001 |
+| Runner → Cloud i Edge | Dostęp SSH na TCP 22 przez CHR poza tunelem aplikacji |
+| Runner → GitHub Actions | Połączenie wychodzące HTTPS do pobierania zadań i wysyłania wyników |
 | VM → Internet i sieci prywatne | Ruch wychodzący do Internetu jest ograniczony zgodnie z polityką. Nowe połączenia do sieci prywatnych i zarządzania routerem są blokowane z wyjątkiem diagnostyki bramy |
 
 ## Uruchamianie i dostęp do demo
@@ -64,13 +69,6 @@ Cloudflare Tunnel pozwala udostępnić demo bez przekierowywania portów na CHR 
 | Publiczne `/health` strony i kiosku bez logowania | Obie trasy zwróciły HTTP 401 |
 
 Te wyniki dotyczą wcześniejszego układu. Zachowanie kiosku bez dostępu do API sprawdzono przed migracją. Po przełączeniu kiosk działa na osobnej VM. Po odtworzeniu interfejsu WireGuard zespół potwierdził działanie API oraz poprawne odpowiedzi `/health`. To wynik sprawdzenia po przywróceniu łączności. Odtwarzanie środowiska z kopii pozostaje osobną próbą.
-
-## Przeniesienie kiosku na Edge
-
-1. Uruchomiono kiosk na VM Edge i wskazano API Cloud w tunelu WireGuard.
-2. Na CHR dopuszczono ruch Caddy → Edge na TCP 5001. Upstream kiosku w Caddy przełączono na Edge. Zespół potwierdził działanie demo.
-3. Po przełączeniu sprawdź, czy poprzedni proces kiosku jest zatrzymany i czy trasa Caddy → Cloud jest ograniczona do portu 5000.
-4. Jeżeli podczas przełączenia publiczny kiosk zwraca błąd, przed zamknięciem poprzedniej trasy można przywrócić upstream Cloud na porcie 5001. Próba rollbacku wersji aplikacji jest zaplanowana na M5.
 
 ## Próba utraty połączenia i odtworzenie tunelu
 
