@@ -2,18 +2,18 @@
 
 **Odbiór 11 grudnia 2026.** Celem jest pierwsze wydanie systemu rezerwacji na dwóch maszynach wirtualnych Debian na Proxmoxie. Kiosk Edge i strona WWW w Cloud korzystają ze wspólnej bazy rezerwacji w Cloud.
 
-## Stan na 7 grudnia 2026 r.
+## Stan na 8 grudnia 2026 r.
 
-**Demo działa na dwóch VM po ręcznym wdrożeniu.** Strona i API pracują z PostgreSQL na Cloud, a Caddy kieruje ruch publicznego kiosku na VM Edge. Obie role wdrożono z obrazu z [przebiegu 47821778926](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/47821778926). W GitHub Actions przeszły `verify` i `publish`, a `deploy` został pominięty.
+**M3 zakończone.** Strona i API działają z PostgreSQL na Cloud, a Caddy kieruje ruch publicznego kiosku na VM Edge. Po automatycznym wydaniu zespół potwierdził działanie demo.
 
-| Kryterium | Stan |
+| Kryterium | Wynik |
 | --- | --- |
-| Aplikacja i testy (KINO-04) | Zakończone. Zestaw 6 testów na SQLite przeszedł, także na Pythonie 3.14. Python 3.14 zgłosił ostrzeżenia o zamykaniu połączeń po testach. Próby lokalne z PostgreSQL 16 potwierdziły konflikt rezerwacji i powrót działania kiosku. |
-| Infrastruktura (KINO-13) | Dwie VM i CHR sprawdzone. Publiczny kiosk działa na Edge. Po przywróceniu WireGuard potwierdzono poprawne odpowiedzi API i `/health`. Dostęp runnera do wdrożeń pozostaje do potwierdzenia. |
-| Kontenery i wydanie (KINO-05) | Budowa, test Compose, publikacja w GHCR i ręczne wdrożenie wykonane. Do odbioru automatycznego wydania potrzeba `deploy: success`, digestu i `/health` obu VM. Wynik sprawdzenia po przywróceniu tunelu zapisano w opisie infrastruktury. |
-| Bezpieczeństwo (KINO-06) | Bandit, Trivy i SBOM przechodzą w poprawnym przebiegu. Do odbioru pozostaje udokumentowana blokada wydania po kontrolowanym błędzie skanera oraz sprawdzenie ustawień środowiska wdrożeniowego. |
+| Aplikacja i testy (KINO-04) | Sześć testów automatycznych przeszło, także na Pythonie 3.14. Ostrzeżenia dotyczące zamykania połączeń SQLite nie zmieniły wyniku testów. Sprawdzono rezerwację, konflikt miejsc i powrót kiosku po przywróceniu połączenia. |
+| Infrastruktura (KINO-13) | Cloud i Edge są rozdzielone przez CHR. Kiosk korzysta z API przez WireGuard, a runner dociera przez SSH do obu VM. |
+| Kontenery i wydanie (KINO-05) | `verify`, `publish` i `deploy` zakończyły się sukcesem. Potok wdrożył ten sam obraz na Cloud i Edge i sprawdził stan obu aplikacji. [Wdrożenie #10](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/48167906968) |
+| Bezpieczeństwo (KINO-06) | Poprawny przebieg wykonał skany i wygenerował SBOM. W próbie kontrolowanej błąd Trivy zatrzymał `verify`, a `publish` i `deploy` zostały pominięte. [Próba blokady #6](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/47924472268) |
 
-[Infrastruktura](m3-infrastruktura.md) · [Instrukcja wdrożenia i prób](m3-wdrozenie.md)
+[Infrastruktura](m3-infrastruktura.md) · [Instrukcja wdrożenia](m3-wdrozenie.md)
 
 ## Podział pracy
 
@@ -25,12 +25,9 @@
 | Michał Krupa — aplikacja i testy | Zakończył KINO-04. Wspiera integrację i powtarza testy aplikacji po jej wdrożeniu na obie VM. | Pokazuje rezerwację z kodem, tylko jeden zapis po dwóch równoczesnych próbach zajęcia fotela oraz zachowanie kiosku po odłączeniu. |
 | Bartek Klosa — metryki i logi | Uzgadnia z Michałem metryki dostępności, czasu odpowiedzi i błędów. Z Kamilem wiąże logi CI, Edge i Cloud z identyfikatorem wydania. Sprawdza odczyt metryk kiosku z Cloud przez WireGuard. | Pokazuje metryki obu aplikacji i zdarzenia powiązane z jednym wydaniem. Dashboard, alerty i ocena AI przypadają na M4. |
 
-## Pozostałe prace przed odbiorem
+## Pokaz 11 grudnia
 
-1. **Patryk i Kamil** potwierdzają dostęp runnera do obu VM. **Kamil** uruchamia automatyczny deploy i zapisuje link do przebiegu, digest i wyniki `/health` obu VM.
-2. **Kajetan i Kamil** wykonują próbę `simulate_scan_error` i potwierdzają, że publikacja i wdrożenie są pominięte. Porównują digest na obu VM przed próbą i po niej.
-
-**11 grudnia** na odbiorze pokazujemy działające wydanie, konflikt rezerwacji, zachowanie kiosku przy utracie tunelu i przebieg zatrzymany przez skan.
+Pokazujemy działającą rezerwację, konflikt o fotel, zachowanie kiosku przy utracie tunelu i dwa przebiegi GitHub Actions. Favicon i wygląd komunikatów są poprawkami interfejsu do kolejnego wydania. Monitoring i AI są zakresem M4.
 
 ## Kryteria odbioru
 

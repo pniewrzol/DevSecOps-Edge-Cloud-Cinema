@@ -10,7 +10,7 @@ Widzowie chcą sprawdzić repertuar, wybrać seans i zarezerwować miejsce na st
 
 ## Zakres MVP
 
-Poniżej opisano zakres docelowy. [Bieżący stan prac](../m3/m3-plan-prac.md#stan-na-7-grudnia-2026-r)
+Poniżej opisano zakres docelowy. [Bieżący stan prac](../m3/m3-plan-prac.md#stan-na-8-grudnia-2026-r)
 
 - Widz wybiera seans, widzi wolne i zajęte miejsca na planie sali, zaznacza jedno lub więcej miejsc i dostaje kod rezerwacji do podania przy kasie. Strona WWW (Cloud) i kiosk w holu (Edge) korzystają z jednego źródła dostępności miejsc w Cloud. Przy utracie połączenia kiosk pokazuje ostatni zapisany repertuar i informuje o niedostępności rezerwacji. Dane do demo są fikcyjne. Panel obsługi do dodawania seansów, wyszukiwanie i anulowanie rezerwacji to kolejne kroki po pierwszym przepływie. Płatności są poza pierwszą wersją.
 - GitHub Actions uruchamia testy, SAST i skan zależności (SCA), buduje obraz, skanuje go i zapisuje SBOM. Krytyczne znalezisko lub błąd skanera zatrzymuje promocję wersji.

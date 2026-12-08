@@ -1,6 +1,6 @@
 # M2 — architektura i przepływ danych
 
-Diagram pokazuje układ M3 oraz plan monitoringu M4. Od 7 grudnia kiosk działa na osobnej VM Edge, a WWW, API i PostgreSQL na Cloud. Obraz pobrano z GHCR i wdrożono ręcznie. [Stan infrastruktury](../m3/m3-infrastruktura.md)
+Diagram pokazuje układ M3 oraz plan monitoringu M4. Od 7 grudnia kiosk działa na osobnej VM Edge, a WWW, API i PostgreSQL na Cloud. Pierwsze wdrożenie wykonano ręcznie. 8 grudnia potwierdzono automatyczne wdrożenie obrazu z GHCR na obie VM. [Wdrożenie #10](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/48167906968) [Stan infrastruktury](../m3/m3-infrastruktura.md)
 
 ```mermaid
 flowchart LR
@@ -39,7 +39,7 @@ flowchart LR
 | --- | --- |
 | Repozytorium → CI | PR uruchamia testy, Bandit i skan zależności. Runner PR ma dostęp tylko do odczytu, bez sekretów wydania. |
 | CI → GHCR | Workflow buduje i skanuje obraz na runnerze GitHub Actions. Publikacja jest ograniczona do `main`. Skan obrazu i SBOM powstają przed publikacją. Zadanie publikacji używa uprawnienia zapisu wyłącznie do właściwego pakietu. |
-| GHCR → Edge i Cloud | W działającym demo obie VM pobrały obraz ręcznie po przypiętym digescie. Docelowy krok `deploy` używa środowiska `cinema-m3` i dostępu SSH do obu VM. Dostęp runnera i reguły środowiska pozostają do potwierdzenia. |
+| GHCR → Edge i Cloud | Krok `deploy` używa środowiska `cinema-m3` i runnera z dostępem SSH do obu VM. Obie maszyny pobierają obraz z GHCR po przypiętym digescie. |
 | Widz → aplikacja | Przeglądanie fikcyjnego repertuaru, wybór miejsc i rezerwacja przez HTTPS. Panel operatora i punkty monitoringu wymagają uwierzytelnienia i są dostępne w sieci administracyjnej. |
 | Edge → API Cloud | W wariancie demo M3 kiosk pobiera repertuar i wysyła rezerwacje po HTTP wewnątrz szyfrowanego tunelu WireGuard. Dostęp ograniczają klucze peerów i reguły zapory. HTTPS i Basic Auth dotyczą publicznych tras przez Caddy. |
 | Cloud → baza | API używa konta z uprawnieniami potrzebnymi do obsługi rezerwacji. Baza jest dostępna tylko w prywatnej sieci Cloud. |
@@ -54,7 +54,7 @@ Widz wybiera seans, odczytuje plan miejsc i zatwierdza wybór. Cloud sprawdza po
 
 ## Wydanie aplikacji
 
-W ręcznym wdrożeniu M3 oba węzły otrzymały obraz wskazany tym samym digestem, z konfiguracją odpowiadającą roli WWW/API albo kiosku. Aplikacja udostępnia `/health`. Baza rezerwacji jest przechowywana osobno od kontenera aplikacji. Rollback jest zaplanowany na M5. Cofnięcie obrazu ma zachować dane, a zmiany schematu muszą działać z poprzednią wersją aplikacji podczas wdrożenia. Automatyczne wdrożenie przewiduje najpierw aktualizację i sprawdzenie Cloud, następnie Edge. Przebieg wdrożeniowy na obu VM pozostaje do potwierdzenia. Wydania są wykonywane pojedynczo. Jeśli któryś test zdrowia nie przejdzie, proces odtwarza poprzedni zapisany digest na każdym już zmienionym węźle i ponownie sprawdza zdrowie. Brak poprzedniej wersji przy pierwszym wdrożeniu oznacza zatrzymanie próbnej wersji na zmienionych węzłach i alert. Log audytu pokazuje kto, kiedy, jaki digest próbował wdrożyć oraz wynik testów i cofnięcia.
+W M3 potok wdraża na oba węzły obraz wskazany tym samym digestem, z konfiguracją odpowiadającą roli WWW/API albo kiosku. Aplikacja udostępnia `/health`. Baza rezerwacji jest przechowywana osobno od kontenera aplikacji. Rollback jest zaplanowany na M5. Cofnięcie obrazu ma zachować dane, a zmiany schematu muszą działać z poprzednią wersją aplikacji podczas wdrożenia. Automatyczne wdrożenie aktualizuje i sprawdza najpierw Cloud, następnie Edge. Wydania są wykonywane pojedynczo. Błąd kontroli zdrowia zatrzymuje zadanie wdrożeniowe. W M5 planujemy sprawdzić przywrócenie poprzedniego obrazu na już zmienionych węzłach i ponowną kontrolę zdrowia. Log wydania zapisuje digest, wersję kodu i wynik kontroli.
 
 ## Monitoring i AI
 

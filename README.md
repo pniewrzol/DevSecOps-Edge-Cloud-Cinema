@@ -1,7 +1,7 @@
 # Kino Edge–Cloud
 
 Projekt WSTI PZBI, temat 04 „DevSecOps: bezpieczne wdrażanie aplikacji Edge–Cloud”.
-Budujemy proces bezpiecznego wydawania systemu rezerwacji miejsc w fikcyjnym kinie. Na `main` jest działająca aplikacja rezerwacji i jej testy. Na 7 grudnia 2026 r. demo na Proxmoxie działa po ręcznym wdrożeniu obrazu z GHCR. Strona i API działają z PostgreSQL na VM Cloud, a publiczny kiosk został przełączony na VM Edge. GitHub Actions buduje, sprawdza i publikuje obraz. Automatyczne wdrożenie i pozostałe próby odbiorowe są opisane w [stanie M3](docs/m3/m3-plan-prac.md#stan-na-7-grudnia-2026-r).
+Budujemy proces bezpiecznego wydawania systemu rezerwacji miejsc w fikcyjnym kinie. Na `main` jest działająca aplikacja rezerwacji i jej testy. M3 zamknięto 8 grudnia 2026 r. Strona i API działają z PostgreSQL na VM Cloud, a kiosk na VM Edge. GitHub Actions buduje, sprawdza, publikuje i wdraża ten sam obraz na obie VM. [Wyniki odbioru M3](docs/m3/m3-plan-prac.md#stan-na-8-grudnia-2026-r).
 
 [Opis projektu prostymi słowami](docs/opis-projektu.md)
 
@@ -40,4 +40,4 @@ CINEMA_CLOUD_URL=http://127.0.0.1:5000 python -m flask --app app run --port 5001
 
 Otwórz `http://127.0.0.1:5001/`, aby pobrać repertuar, następnie zatrzymaj Cloud i odśwież kiosk. Kiosk pokaże ostatni pobrany repertuar z `instance/edge-repertoire.json` i zablokuje rezerwacje. Po przywróceniu połączenia odśwież kiosk. Każda instancja udostępnia `GET /health`, który zwraca stan procesu i jego rolę. W trybie Cloud punkt sprawdza także połączenie z bazą.
 
-Testy aplikacji uruchom z katalogu repozytorium poleceniem `.venv/bin/python -m unittest discover -s tests -v`. Używają tymczasowej bazy SQLite. Wyniki lokalne i próby na demo opisano w [planie M3](docs/m3/m3-plan-prac.md#stan-na-7-grudnia-2026-r).
+Testy aplikacji uruchom z katalogu repozytorium poleceniem `.venv/bin/python -m unittest discover -s tests -v`. Używają tymczasowej bazy SQLite. Wyniki lokalne i próby na demo opisano w [planie M3](docs/m3/m3-plan-prac.md#stan-na-8-grudnia-2026-r).

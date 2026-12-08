@@ -23,4 +23,4 @@ echo "$?"
 | Brak listy wyników | 1 | Blokada przez niepoprawną listę |
 | Uszkodzony JSON | 1 | Blokada przez błąd odczytu |
 
-Próba M2 nadal używa danych syntetycznych. W M3 GitHub Actions uruchamia już Trivy na zależnościach i obrazie. Potok korzysta bezpośrednio z kodu wyjścia Trivy. Błąd skanowania albo krytyczne znalezisko zatrzymuje zadanie weryfikacji. Skrypt z `poc/` pozostaje przykładem z M2. Udany przebieg wygenerował SBOM i opublikował obraz. Do odbioru pozostaje kontrolowana próba blokady opisana w [instrukcji wydania](../m3/m3-wdrozenie.md#ustawienia-github-actions).
+Próba M2 nadal używa danych syntetycznych. W M3 GitHub Actions uruchamia już Trivy na zależnościach i obrazie. Potok korzysta bezpośrednio z kodu wyjścia Trivy. Błąd skanowania albo krytyczne znalezisko zatrzymuje zadanie weryfikacji. Skrypt z `poc/` pozostaje przykładem z M2. Udany przebieg wygenerował SBOM i opublikował obraz. Kontrolowana próba zatrzymała `verify` w kroku Trivy. Publikacja i wdrożenie zostały pominięte. [Próba blokady #6](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/47924472268)

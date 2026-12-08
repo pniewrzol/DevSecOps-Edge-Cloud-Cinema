@@ -18,4 +18,8 @@ KINO-04 jest zamknięte. W obecnym demo API i kiosk działają na Cloud, a osobn
 
 ## Postęp M3 · 7 grudnia 2026 r.
 
-Obraz z udanego przebiegu GitHub Actions wdrożono ręcznie na obu VM. Cloud korzysta z PostgreSQL, a trasę publicznego kiosku przełączono na Edge. Ręczne przełączenie pozwoliło uruchomić demo przed odbiorem. Po przywróceniu interfejsu WireGuard zespół sprawdził API i `/health`. Do potwierdzenia pozostały automatyczne wdrożenie i próba blokady wydania. [Stan M3](m3/m3-plan-prac.md#stan-na-7-grudnia-2026-r)
+Obraz z udanego przebiegu GitHub Actions wdrożono ręcznie na obu VM. Cloud korzysta z PostgreSQL, a trasę publicznego kiosku przełączono na Edge. Ręczne przełączenie pozwoliło uruchomić demo przed odbiorem. Po przywróceniu interfejsu WireGuard zespół sprawdził API i `/health`. Do potwierdzenia pozostały automatyczne wdrożenie i próba blokady wydania. [Stan M3](m3/m3-plan-prac.md#stan-na-8-grudnia-2026-r)
+
+## Zamknięcie M3 · 8 grudnia 2026 r.
+
+Potwierdzono automatyczne wdrożenie na Cloud i Edge oraz działanie demo po wydaniu. Próba kontrolowana wykazała, że błąd Trivy zatrzymuje publikację i wdrożenie. Poprawki favicony i komunikatów mogą trafić do kolejnego wydania. [Wdrożenie #10](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/48167906968) · [Próba blokady #6](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/47924472268)

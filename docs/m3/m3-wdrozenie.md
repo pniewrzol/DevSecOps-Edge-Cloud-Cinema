@@ -3,7 +3,7 @@
 Workflow **Cinema CI and release** sprawdza aplikację i obie konfiguracje Compose.
 Buduje jeden obraz, skanuje go i zapisuje SBOM w formacie CycloneDX w artefaktach
 GitHub Actions. Po udanej weryfikacji na `main` publikuje sprawdzony obraz w GHCR.
-Wariant automatyczny przewiduje pobieranie tego samego obrazu na obie VM po digescie. Demo z 7 grudnia wdrożono ręcznie. W jego przebiegu `verify` i `publish` zakończyły się sukcesem, a `deploy` został pominięty. [Przebieg 47821778926](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/47821778926)
+Pierwsze demo z 7 grudnia wdrożono ręcznie. 8 grudnia GitHub Actions automatycznie wdrożył ten sam obraz po digescie na obie VM i sprawdził działanie obu aplikacji. [Wdrożenie #10](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/48167906968) · [Próba blokady #6](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/47924472268)
 
 ## Ustawienia na VM
 
@@ -30,9 +30,9 @@ przełączeniem. Skoordynuj zatrzymanie starego Gunicorna, żeby zwolnić port 5
 na Cloud. Kiosk na Edge używa portu 5001. Po jego sprawdzeniu przełącz trasę
 Caddy na Edge zgodnie z [planem migracji](m3-infrastruktura.md#przeniesienie-kiosku-na-edge).
 
-## Ręczne wdrożenie demo
+## Ręczne wdrożenie pierwszego demo
 
-Wydanie demonstracyjne pochodzi z commita `0c76ef7`. W obu rolach wskazano ten sam obraz z GHCR:
+Pierwsze wydanie demonstracyjne z 7 grudnia pochodziło z commita `0c76ef7`. Na obie VM pobrano poniższy obraz z GHCR. Dla nowszych wydań użyj digestu z podsumowania wybranego przebiegu.
 
 ```text
 ghcr.io/pniewrzol/devsecops-edge-cloud-cinema@sha256:617cebd708e202a71e6422296ba52134fbc11a0456a2683577603b694e5a0af1
