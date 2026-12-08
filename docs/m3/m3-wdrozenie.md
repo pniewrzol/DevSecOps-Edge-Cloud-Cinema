@@ -32,7 +32,7 @@ Caddy do kiosku na Edge na porcie 5001. Strona i API pozostają na Cloud na porc
 
 ## Ręczne wdrożenie awaryjne
 
-7 grudnia pierwsze demo uruchomiono ręcznie z obrazu z przebiegu #5. Przy ponownym wdrożeniu wybierz sprawdzone wydanie i skopiuj pełny adres obrazu z digesta widocznego w podsumowaniu zadania `publish`. Użyj tego samego adresu na obu VM. [Przebieg pierwszego wydania #5](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/47821778926)
+7 grudnia pierwsze demo uruchomiono ręcznie z obrazu z przebiegu #5. Przy ponownym wdrożeniu wybierz sprawdzone wydanie i skopiuj pełny adres obrazu wraz z digestem widoczny w podsumowaniu zadania `publish`. Użyj tego samego adresu na obu VM. [Przebieg pierwszego wydania #5](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/47821778926)
 
 Skopiuj `deploy/compose.cloud.yaml` na Cloud i `deploy/compose.edge.yaml` na Edge do `/opt/cinema`. Użyj plików z wersji odpowiadającej wybranemu wydaniu. W terminalu danej VM ustaw `ROLE=cloud` albo `ROLE=edge`. Poniższe polecenia sprawdzają ustawienia i pobierają obrazy przed zatrzymaniem starej usługi.
 

@@ -32,8 +32,8 @@ flowchart LR
         K[Kiosk i kopia repertuaru 5001]
     end
     R[VM Runner w osobnej podsieci] -->|HTTPS| G[GitHub Actions]
-    R -->|SSH przez CHR| A
-    R -->|SSH przez CHR| K
+    R -->|SSH przez CHR| C
+    R -->|SSH przez CHR| E
     K -->|API po HTTP wewnątrz WireGuard| A
     P -->|HTTP w wydzielonej sieci| A
     P -->|HTTP w wydzielonej sieci| K
