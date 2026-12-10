@@ -46,7 +46,7 @@ jobs:
       - name: Check Python source with Bandit
         run: |
           python -m pip install bandit==1.9.4
-          bandit --severity-level high app.py
+          bandit --severity-level high app.py ai/*.py
       - name: Build application image
         id: build
         run: |
@@ -59,6 +59,8 @@ jobs:
           docker save --output "$RUNNER_TEMP/cinema-image.tar" cinema:ci
       - name: Test both Compose roles
         run: bash tests/smoke-compose.sh cinema:ci
+      - name: Test monitoring stack and AI exporter
+        run: bash tests/smoke-monitoring.sh
       - name: Scan dependencies and application image with Trivy
         env:
           SIMULATE_SCAN_ERROR: ${{ inputs.simulate_scan_error }}

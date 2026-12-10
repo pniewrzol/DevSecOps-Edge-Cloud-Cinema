@@ -14,6 +14,7 @@ class MonitoringConfigSecurityTest(unittest.TestCase):
         self.assertIn("job_name: cinema-cloud", config)
         self.assertIn("job_name: cinema-edge", config)
         self.assertIn("job_name: cinema-ai", config)
+        self.assertIn("- ai:9108", config)
 
     def test_alert_rules_cover_availability_baseline_security_and_ai(self):
         alerts = (ROOT / "monitoring/prometheus/alerts.yml").read_text(encoding="utf-8")
@@ -37,9 +38,9 @@ class MonitoringConfigSecurityTest(unittest.TestCase):
         self.assertNotIn(":latest", compose)
         self.assertNotIn("--web.enable-lifecycle", compose)
         self.assertNotIn("--web.enable-admin-api", compose)
-        self.assertEqual(compose.count("read_only: true"), 2)
-        self.assertEqual(compose.count("no-new-privileges:true"), 2)
-        self.assertEqual(compose.count("- ALL"), 2)
+        self.assertEqual(compose.count("read_only: true"), 3)
+        self.assertEqual(compose.count("no-new-privileges:true"), 3)
+        self.assertEqual(compose.count("- ALL"), 3)
         self.assertIn('GF_AUTH_ANONYMOUS_ENABLED: "false"', compose)
         self.assertIn('GF_USERS_ALLOW_SIGN_UP: "false"', compose)
         self.assertIn("${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD}", compose)

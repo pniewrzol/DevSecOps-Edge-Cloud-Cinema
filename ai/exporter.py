@@ -1,4 +1,4 @@
-"""Authenticated Prometheus exporter for local AI anomaly detection and CI release state.
+"""Authenticated Prometheus exporter for local AI anomaly detection.
 
 Security properties:
 - Fail-closed Bearer authentication on /metrics using constant-time comparison.
@@ -129,9 +129,6 @@ class AIState:
             "cloud": self._default_role_state(),
             "edge": self._default_role_state(),
         }
-        self.ci_release = "local"
-        self.ci_revision = "local"
-        self.ci_last_release_success = 1
         self.auth_failures = 0
         self.last_evaluated_ts = 0.0
 
@@ -169,7 +166,7 @@ class AIState:
         if anomaly == 1:
             summary = optional_openrouter_summary(
                 role=safe_role,
-                release_id=release_id or self.ci_release,
+                release_id=release_id or "local",
                 p95_ms=p95_ms,
                 error_rate_5xx=error_rate_5xx,
                 request_count=request_count,
@@ -179,7 +176,7 @@ class AIState:
                 logging.WARNING,
                 "ai_anomaly_detected",
                 role=safe_role,
-                release=_safe_label(release_id or self.ci_release, "local"),
+                release=_safe_label(release_id or "local", "local"),
                 p95_ms=round(p95_ms, 2),
                 error_rate_5xx=round(error_rate_5xx, 4),
                 request_count=round(request_count, 2),
@@ -198,16 +195,8 @@ class AIState:
         }
         with self._lock:
             self.roles[safe_role] = state
-            if release_id:
-                self.ci_release = _safe_label(release_id, "local")
             self.last_evaluated_ts = time.time()
         return state
-
-    def update_ci_release(self, release_id: str, revision: str, success: bool) -> None:
-        with self._lock:
-            self.ci_release = _safe_label(release_id, "local")
-            self.ci_revision = _safe_label(revision, "local")
-            self.ci_last_release_success = 1 if success else 0
 
     def record_auth_failure(self) -> None:
         with self._lock:
@@ -216,9 +205,6 @@ class AIState:
     def render_prometheus(self) -> str:
         with self._lock:
             roles_snapshot = {k: dict(v) for k, v in self.roles.items()}
-            ci_release = self.ci_release
-            ci_revision = self.ci_revision
-            ci_success = self.ci_last_release_success
             auth_failures = self.auth_failures
             threshold = self.model.threshold
             last_ts = self.last_evaluated_ts
@@ -257,9 +243,6 @@ class AIState:
             lines.append(f'cinema_ai_baseline_alert{{target_role="{role_name}"}} {data["baseline_alert"]}')
 
         lines.extend([
-            "# HELP cinema_ci_last_release_success Status of the latest recorded CI release (1=ok, 0=failed).",
-            "# TYPE cinema_ci_last_release_success gauge",
-            f'cinema_ci_last_release_success{{release="{ci_release}",revision="{ci_revision}"}} {ci_success}',
             "# HELP cinema_ai_last_evaluation_timestamp_seconds Unix timestamp of last AI evaluation cycle.",
             "# TYPE cinema_ai_last_evaluation_timestamp_seconds gauge",
             f"cinema_ai_last_evaluation_timestamp_seconds {last_ts:.3f}",
@@ -320,16 +303,11 @@ def poll_prometheus_once(prometheus_url: str, state: AIState) -> None:
     err_map = _to_role_map(err_res)
     cnt_map = _to_role_map(cnt_res)
 
-    release_id = None
-    revision = None
-    for item in build_res:
-        metric = item.get("metric", {})
-        if metric.get("release"):
-            release_id = metric["release"]
-            revision = metric.get("revision", "local")
-            break
-    if release_id:
-        state.update_ci_release(release_id, revision or "local", True)
+    releases = {
+        row["metric"]["role"]: row["metric"]["release"]
+        for row in build_res
+        if row.get("metric", {}).get("role") and row["metric"].get("release")
+    }
 
     for role in ("cloud", "edge"):
         state.evaluate_window(
@@ -337,7 +315,7 @@ def poll_prometheus_once(prometheus_url: str, state: AIState) -> None:
             p95_ms=p95_map.get(role, 0.0),
             error_rate_5xx=err_map.get(role, 0.0),
             request_count=cnt_map.get(role, 0.0),
-            release_id=release_id,
+            release_id=releases.get(role),
         )
 
 

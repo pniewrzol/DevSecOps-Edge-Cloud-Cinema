@@ -256,7 +256,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "Oczekuje na Etap 3",
+          "noValue": "Brak odczytu z eksportera AI",
           "mappings": [
             {
               "type": "value",
@@ -331,7 +331,7 @@
     {
       "id": 8,
       "type": "table",
-      "title": "Metadane wydań CI na węzłach (Cloud & Edge)",
+      "title": "Wersje wdrożone przez CI na Cloud i Edge",
       "datasource": {
         "type": "prometheus",
         "uid": "cinema-prometheus"
@@ -370,7 +370,8 @@
             }
           }
         }
-      ]
+      ],
+      "description": "Metadane wydania zgłaszane przez działające aplikacje. Historia sukcesów i błędów jest w GitHub Actions."
     },
     {
       "id": 9,
@@ -551,7 +552,7 @@
     {
       "id": 14,
       "type": "timeseries",
-      "title": "Wynik anomalii AI (Isolation Forest) i zdarzenia wydań CI",
+      "title": "Wynik anomalii AI na obu węzłach",
       "datasource": {
         "type": "prometheus",
         "uid": "cinema-prometheus"
@@ -565,13 +566,8 @@
       "targets": [
         {
           "refId": "A",
-          "legendFormat": "AI anomaly score",
-          "expr": "cinema_ai_anomaly_score"
-        },
-        {
-          "refId": "B",
-          "legendFormat": "CI ostatni status wydania",
-          "expr": "cinema_ci_last_release_success"
+          "legendFormat": "{{target_role}}",
+          "expr": "cinema_ai_node_anomaly_score"
         }
       ],
       "fieldConfig": {

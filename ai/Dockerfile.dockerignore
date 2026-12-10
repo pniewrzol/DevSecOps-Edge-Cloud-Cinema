@@ -1,0 +1,5 @@
+**
+!ai/
+!ai/*.py
+!ai/artifacts/
+!ai/artifacts/isolation_forest_model.json

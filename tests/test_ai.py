@@ -63,7 +63,6 @@ class AIAnomalyDetectionTest(unittest.TestCase):
             run_evaluation(output_dir=tmpdir)
             model = IsolationForest.load_json(Path(tmpdir) / "isolation_forest_model.json")
             state = AIState(model)
-            state.update_ci_release("42-1", "b" * 40, True)
             state.evaluate_window("cloud", 110.0, 0.002, 40.0, release_id="42-1")
             state.evaluate_window("edge", 425.0, 0.036, 44.0, release_id="42-1")
 
@@ -88,7 +87,7 @@ class AIAnomalyDetectionTest(unittest.TestCase):
                 self.assertEqual(ctx.exception.code, 401)
                 ctx.exception.close()
 
-            # /metrics succeeds with valid Bearer token and exposes AI + CI metrics
+            # /metrics succeeds with valid Bearer token and exposes AI metrics
             req = Request(f"{base_url}/metrics", headers={"Authorization": f"Bearer {token}"})
             with urlopen(req, timeout=5) as resp:
                 self.assertEqual(resp.status, 200)
@@ -99,7 +98,6 @@ class AIAnomalyDetectionTest(unittest.TestCase):
             self.assertIn('cinema_ai_node_anomaly_detected{target_role="edge"} 1', body)
             self.assertIn('cinema_ai_baseline_alert{target_role="edge"} 0', body)
             self.assertIn("cinema_ai_metrics_auth_failures_total 2", body)
-            self.assertIn(f'cinema_ci_last_release_success{{release="42-1",revision="{"b" * 40}"}} 1', body)
 
     def test_openrouter_disabled_without_api_key(self):
         result = optional_openrouter_summary(
