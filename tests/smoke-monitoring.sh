@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Run from the repository root with ports 3000 and 9090 free.
+set -euo pipefail
+
+temp_dir=$(mktemp -d)
+export METRICS_TOKEN_FILE="$temp_dir/metrics_token"
+export GRAFANA_ADMIN_USER=cinema_test
+export GRAFANA_ADMIN_PASSWORD
+GRAFANA_ADMIN_PASSWORD=$(python -c 'import secrets; print(secrets.token_urlsafe(24))')
+export MONITORING_PROMETHEUS_BIND=127.0.0.1 MONITORING_GRAFANA_BIND=127.0.0.1
+python -c 'import secrets; print(secrets.token_urlsafe(24), end="")' > "$METRICS_TOKEN_FILE"
+# Disposable fixture. The real deployment restricts reading to the service UID.
+chmod 0444 "$METRICS_TOKEN_FILE"
+monitoring=(docker compose --project-name "cinema-test-monitoring-$$" -f deploy/compose.monitoring.yaml)
+
+cleanup() {
+  result=$?
+  if (( result != 0 )); then
+    "${monitoring[@]}" logs --no-color || true
+  fi
+  "${monitoring[@]}" down -v || true
+  rm -f -- "$METRICS_TOKEN_FILE"
+  rmdir -- "$temp_dir"
+}
+trap cleanup EXIT
+
+"${monitoring[@]}" up -d --build --wait --wait-timeout 120
+"${monitoring[@]}" exec -T prometheus promtool check config /etc/prometheus/prometheus.yml
+"${monitoring[@]}" exec -T prometheus sh -c 'cat >/tmp/alert-test.yml && promtool test rules /tmp/alert-test.yml' <<'YAML'
+rule_files:
+  - /etc/prometheus/alerts.yml
+evaluation_interval: 15s
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'up{job="cinema-edge",instance="edge"}'
+        values: '1 0 0 0'
+    alert_rule_test:
+      - eval_time: 15s
+        alertname: EdgeMetricsUnavailable
+        exp_alerts: []
+      - eval_time: 45s
+        alertname: EdgeMetricsUnavailable
+        exp_alerts:
+          - exp_labels:
+              instance: edge
+              job: cinema-edge
+              severity: critical
+              category: availability
+            exp_annotations:
+              summary: "Brak odczytu metryk z kiosku Edge"
+              description: "Prometheus na Cloud nie pobiera metryk z węzła Edge przez tunel WireGuard od co najmniej 30s."
+YAML
+
+# The sample can only appear after Prometheus authenticates to the running exporter.
+"${monitoring[@]}" exec -T ai python - <<'PY'
+import json
+import time
+from urllib.parse import urlencode
+from urllib.request import urlopen
+
+query = urlencode({"query": "cinema_ai_model_info"})
+url = f"http://prometheus:9090/api/v1/query?{query}"
+for _ in range(25):
+    with urlopen(url, timeout=4) as response:
+        rows = json.load(response)["data"]["result"]
+    if any(row["metric"].get("algorithm") == "isolation_forest" for row in rows):
+        break
+    time.sleep(2)
+else:
+    raise SystemExit("Prometheus nie odczytał metryk działającego eksportera AI.")
+PY
+
+curl -fsS --noproxy 127.0.0.1 --user "$GRAFANA_ADMIN_USER:$GRAFANA_ADMIN_PASSWORD" \
+  http://127.0.0.1:3000/api/dashboards/uid/cinema-devsecops-m4 |
+  python -c 'import json,sys; assert json.load(sys.stdin)["dashboard"]["uid"] == "cinema-devsecops-m4"'

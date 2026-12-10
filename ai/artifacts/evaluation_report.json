@@ -1,0 +1,207 @@
+{
+  "dataset": {
+    "seed": 20261212,
+    "train_runs": 6,
+    "test_runs": 8,
+    "train_windows": 270,
+    "test_windows": 320,
+    "test_normal_windows": 200,
+    "test_anomaly_windows": 120,
+    "run_overlap": 0
+  },
+  "model": {
+    "algorithm": "IsolationForest",
+    "features": [
+      "p95_ms",
+      "error_rate_5xx",
+      "request_count"
+    ],
+    "n_estimators": 120,
+    "max_samples": 128,
+    "score_threshold": 0.63316
+  },
+  "baseline_rule": {
+    "p95_ms_gt": 500.0,
+    "error_rate_5xx_gt": 0.05
+  },
+  "results": {
+    "isolation_forest": {
+      "tp": 114,
+      "fp": 8,
+      "tn": 192,
+      "fn": 6,
+      "precision": 0.9344,
+      "recall": 0.95,
+      "f1": 0.9421,
+      "false_positive_rate": 0.04
+    },
+    "baseline": {
+      "tp": 60,
+      "fp": 0,
+      "tn": 200,
+      "fn": 60,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "false_positive_rate": 0.0
+    }
+  },
+  "per_scenario": {
+    "anomaly_partial_outage_drop": {
+      "windows": 40,
+      "anomalies_true": 30,
+      "isolation_forest_flagged": 30,
+      "baseline_flagged": 0,
+      "isolation_forest": {
+        "tp": 30,
+        "fp": 0,
+        "tn": 10,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "false_positive_rate": 0.0
+      },
+      "baseline": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 10,
+        "fn": 30,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0
+      }
+    },
+    "anomaly_severe_5xx": {
+      "windows": 40,
+      "anomalies_true": 30,
+      "isolation_forest_flagged": 24,
+      "baseline_flagged": 30,
+      "isolation_forest": {
+        "tp": 24,
+        "fp": 0,
+        "tn": 10,
+        "fn": 6,
+        "precision": 1.0,
+        "recall": 0.8,
+        "f1": 0.8889,
+        "false_positive_rate": 0.0
+      },
+      "baseline": {
+        "tp": 30,
+        "fp": 0,
+        "tn": 10,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "false_positive_rate": 0.0
+      }
+    },
+    "anomaly_severe_latency": {
+      "windows": 40,
+      "anomalies_true": 30,
+      "isolation_forest_flagged": 30,
+      "baseline_flagged": 30,
+      "isolation_forest": {
+        "tp": 30,
+        "fp": 0,
+        "tn": 10,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "false_positive_rate": 0.0
+      },
+      "baseline": {
+        "tp": 30,
+        "fp": 0,
+        "tn": 10,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "false_positive_rate": 0.0
+      }
+    },
+    "anomaly_subtle_combined_regression": {
+      "windows": 40,
+      "anomalies_true": 30,
+      "isolation_forest_flagged": 30,
+      "baseline_flagged": 0,
+      "isolation_forest": {
+        "tp": 30,
+        "fp": 0,
+        "tn": 10,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "false_positive_rate": 0.0
+      },
+      "baseline": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 10,
+        "fn": 30,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0
+      }
+    },
+    "normal_control": {
+      "windows": 80,
+      "anomalies_true": 0,
+      "isolation_forest_flagged": 1,
+      "baseline_flagged": 0,
+      "isolation_forest": {
+        "tp": 0,
+        "fp": 1,
+        "tn": 79,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0125
+      },
+      "baseline": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 80,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0
+      }
+    },
+    "normal_premiere_load": {
+      "windows": 80,
+      "anomalies_true": 0,
+      "isolation_forest_flagged": 7,
+      "baseline_flagged": 0,
+      "isolation_forest": {
+        "tp": 0,
+        "fp": 7,
+        "tn": 73,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0875
+      },
+      "baseline": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 80,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "false_positive_rate": 0.0
+      }
+    }
+  }
+}

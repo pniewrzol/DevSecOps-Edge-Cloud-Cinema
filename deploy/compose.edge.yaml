@@ -4,10 +4,14 @@ services:
     image: ${CINEMA_IMAGE:?Set CINEMA_IMAGE}
     environment:
       CINEMA_CLOUD_URL: ${CINEMA_CLOUD_URL:?Set CINEMA_CLOUD_URL}
+      CINEMA_RELEASE: ${CINEMA_RELEASE:-local}
+      CINEMA_REVISION: ${CINEMA_REVISION:-local}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
       NO_PROXY: "*"
       no_proxy: "*"
     ports:
       - "${CINEMA_EDGE_BIND:-127.0.0.1}:5001:5000"
+      - "${CINEMA_EDGE_WIREGUARD_BIND:-127.0.0.2}:5001:5000"
     volumes:
       - edge-cache:/app/instance
     healthcheck:

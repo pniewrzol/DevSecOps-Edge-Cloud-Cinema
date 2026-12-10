@@ -1,0 +1,106 @@
+groups:
+  - name: cinema-availability
+    interval: 15s
+    rules:
+      - alert: EdgeMetricsUnavailable
+        expr: up{job="cinema-edge"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          category: availability
+        annotations:
+          summary: "Brak odczytu metryk z kiosku Edge"
+          description: "Prometheus na Cloud nie pobiera metryk z węzła Edge przez tunel WireGuard od co najmniej 30s."
+
+      - alert: EdgeCloudApiOffline
+        expr: cinema_edge_cloud_online{job="cinema-edge"} == 0
+        for: 30s
+        labels:
+          severity: warning
+          category: availability
+        annotations:
+          summary: "Kiosk Edge pracuje w trybie offline"
+          description: "Kiosk Edge stracił łączność z API Cloud i obsługuje wyłącznie lokalną kopię repertuaru."
+
+      - alert: CloudMetricsUnavailable
+        expr: up{job="cinema-cloud"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          category: availability
+        annotations:
+          summary: "Brak odczytu metryk z węzła Cloud"
+          description: "Prometheus nie może pobrać metryk z aplikacji Cloud na porcie 5000."
+
+  - name: cinema-baseline-slo
+    interval: 15s
+    rules:
+      - alert: BaselineHighLatencyP95
+        expr: >-
+          histogram_quantile(
+            0.95,
+            sum by (job, role, le) (rate(cinema_http_request_duration_seconds_bucket[2m]))
+          ) > 0.5
+        for: 1m
+        labels:
+          severity: warning
+          category: performance
+          detector: baseline
+        annotations:
+          summary: "Przekroczony próg bazowy opóźnień p95 (> 500 ms) na {{ $labels.role }}"
+          description: "Węzeł {{ $labels.role }} przekroczył zamrożony próg reguły bazowej p95 > 500 ms."
+
+      - alert: BaselineHighErrorRate5xx
+        expr: >-
+          (
+            sum by (job, role) (rate(cinema_http_requests_total{status_class="5xx"}[2m]))
+            /
+            clamp_min(sum by (job, role) (rate(cinema_http_requests_total[2m])), 1e-9)
+          ) > 0.05
+          and
+          sum by (job, role) (increase(cinema_http_requests_total[2m])) >= 5
+        for: 1m
+        labels:
+          severity: critical
+          category: reliability
+          detector: baseline
+        annotations:
+          summary: "Przekroczony próg bazowy błędów 5xx (> 5%) na {{ $labels.role }}"
+          description: "Węzeł {{ $labels.role }} przekroczył zamrożony próg reguły bazowej 5xx > 5%."
+
+  - name: cinema-security-and-ci
+    interval: 15s
+    rules:
+      - alert: MetricsUnauthorizedAccessAttempt
+        expr: increase(cinema_metrics_auth_failures_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+          category: security
+        annotations:
+          summary: "Wykryto nieautoryzowaną próbę odczytu /metrics na {{ $labels.role }}"
+          description: "Aplikacja odrzuciła żądanie do /metrics z kodem 401. Zweryfikuj logi bezpieczeństwa JSON."
+
+      - alert: ReleaseVersionMismatch
+        expr: count(count by (release, revision) (cinema_build_info)) > 1
+        for: 2m
+        labels:
+          severity: warning
+          category: release
+        annotations:
+          summary: "Niespójna wersja wydania między węzłami Cloud i Edge"
+          description: "Węzły Cloud i Edge zgłaszają różne identyfikatory release/revision w cinema_build_info."
+
+  - name: cinema-ai-anomalies
+    interval: 15s
+    rules:
+      - alert: AIAnomalyDetected
+        expr: cinema_ai_anomaly_detected == 1
+        for: 0m
+        labels:
+          severity: critical
+          category: ai
+          detector: isolation_forest
+        annotations:
+          summary: "Model Isolation Forest wykrył anomalię wdrożeniową"
+          description: "Lokalny moduł AI oznaczył bieżące okno metryk jako anomalię. Sprawdź ostatnie wydanie CI."
