@@ -1,0 +1,6 @@
+# Blokada commitowania sekretów i plików środowiskowych monitoringu
+.env
+*.env
+!*.env.example
+secrets/*
+!secrets/.gitkeep
