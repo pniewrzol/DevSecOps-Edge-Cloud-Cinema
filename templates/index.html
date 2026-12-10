@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kino Edge–Cloud — Repertuar i rezerwacje</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='cinema.css') }}">
   <script defer src="{{ url_for('static', filename='cinema.js') }}"></script>
 </head>
@@ -24,7 +25,9 @@
     <section id="repertuar" aria-labelledby="repertoire-title">
       <h2 id="repertoire-title">Repertuar</h2>
       <div class="shows" id="shows"></div>
-      <p class="notice" id="availability" role="status" hidden></p>
+      <div role="status">
+        <p class="notice" id="availability" hidden></p>
+      </div>
     </section>
     <section class="booking" id="booking" hidden aria-labelledby="seat-title">
       <div class="hall">
@@ -51,8 +54,12 @@
         <hr>
         <p id="selection" aria-live="polite">Nie wybrano miejsc.</p>
         <button type="button" id="reserve" disabled>Zarezerwuj miejsca</button>
-        <p id="result" class="result" role="status"></p>
-        <strong id="code" hidden></strong>
+        <div role="status">
+          <div class="notice" id="result" hidden>
+            <p id="result-message"></p>
+            <p id="code" hidden>Kod rezerwacji <strong></strong></p>
+          </div>
+        </div>
       </aside>
     </section>
     <noscript>Włącz JavaScript, aby wyświetlić repertuar i zarezerwować miejsca.</noscript>
