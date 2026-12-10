@@ -3,10 +3,11 @@ const availability = document.querySelector("#availability");
 const booking = document.querySelector("#booking");
 const reserve = document.querySelector("#reserve");
 const result = document.querySelector("#result");
+const resultMessage = document.querySelector("#result-message");
 const code = document.querySelector("#code");
+const codeValue = code.querySelector("strong");
 const seats = [...document.querySelectorAll(".seat")];
 const selection = new Set();
-const unavailable = "Rezerwacja jest chwilowo niedostępna.";
 let occupied = new Set();
 let activeShow;
 let ready = false;
@@ -18,9 +19,18 @@ async function api(path, options) {
   return { status: response.status, data: await response.json() };
 }
 
-function showNotice(message) {
+function showAvailability(message, state = "info") {
   availability.textContent = message;
+  availability.dataset.state = state;
   availability.hidden = !message;
+}
+
+function showResult(message = "", state = "info", reservationCode = "") {
+  result.dataset.state = state;
+  resultMessage.textContent = message;
+  codeValue.textContent = reservationCode;
+  code.hidden = !reservationCode;
+  result.hidden = !message;
 }
 
 function renderSeats() {
@@ -44,8 +54,7 @@ async function selectShow(show, button) {
   activeShow = show;
   ready = false;
   booking.hidden = false;
-  code.hidden = true;
-  result.textContent = "Sprawdzamy dostępność miejsc…";
+  showResult("Sprawdzamy dostępność miejsc…");
   selection.clear();
   occupied.clear();
   for (const item of shows.querySelectorAll("button")) {
@@ -60,15 +69,16 @@ async function selectShow(show, button) {
     if (status !== 200) throw new Error();
     occupied = new Set(data.occupied);
     ready = true;
-    result.textContent = "";
+    showResult();
   } catch {
     if (sequence !== loadSequence) return;
-    result.textContent = unavailable;
+    showResult("Nie udało się pobrać planu miejsc. Wybierz seans ponownie.", "warning");
   }
   renderSeats();
 }
 
 async function loadRepertoire() {
+  showAvailability("Pobieramy repertuar…");
   try {
     const { status, data } = await api("/api/repertoire");
     if (status !== 200) throw new Error();
@@ -92,13 +102,20 @@ async function loadRepertoire() {
       shows.append(button);
     }
     if (!data.online) {
-      showNotice(data.shows.length ? `Ostatnio zapisany repertuar. ${unavailable}`
-        : `Brak zapisanego repertuaru. ${unavailable}`);
+      showAvailability(
+        data.shows.length
+          ? "Wyświetlamy ostatni zapisany repertuar. Rezerwacje są chwilowo niedostępne."
+          : "Brak zapisanego repertuaru. Rezerwacje są chwilowo niedostępne.",
+        "warning",
+      );
     } else if (data.shows.length) {
+      showAvailability("");
       selectShow(data.shows[0], shows.firstElementChild);
+    } else {
+      showAvailability("Brak dostępnych seansów.");
     }
   } catch {
-    showNotice("Nie można pobrać repertuaru. Odśwież stronę, aby spróbować ponownie.");
+    showAvailability("Nie udało się pobrać repertuaru. Odśwież stronę, aby spróbować ponownie.", "warning");
   }
 }
 
@@ -106,8 +123,7 @@ for (const seat of seats) {
   seat.addEventListener("click", () => {
     const id = seat.dataset.seat;
     if (!selection.delete(id)) selection.add(id);
-    code.hidden = true;
-    result.textContent = "";
+    showResult();
     renderSeats();
   });
 }
@@ -115,8 +131,7 @@ for (const seat of seats) {
 reserve.addEventListener("click", async () => {
   if (!ready || submitting || !selection.size) return;
   submitting = true;
-  result.textContent = "Zapisujemy rezerwację…";
-  code.hidden = true;
+  showResult("Zapisujemy rezerwację…");
   renderSeats();
   try {
     const { status, data } = await api(`/api/showings/${activeShow.id}/reservations`, {
@@ -127,21 +142,30 @@ reserve.addEventListener("click", async () => {
     if (status === 201) {
       for (const seat of data.seats) occupied.add(seat);
       selection.clear();
-      result.textContent = `Zarezerwowano ${data.seats.join(", ")}. Podaj ten kod przy kasie.`;
-      code.textContent = data.code;
-      code.hidden = false;
+      showResult(
+        `Rezerwacja potwierdzona. Miejsca: ${data.seats.join(", ")}. Podaj kod przy kasie.`,
+        "success",
+        data.code,
+      );
     } else if (status === 409) {
       occupied = new Set(data.occupied);
-      for (const seat of occupied) selection.delete(seat);
-      result.textContent = "Ktoś właśnie zajął co najmniej jedno z wybranych miejsc. Sprawdź zaktualizowany plan.";
+      const conflicts = [...selection].filter(seat => occupied.has(seat));
+      for (const seat of conflicts) selection.delete(seat);
+      showResult(
+        `Zajęte miejsca: ${conflicts.join(", ")}. Rezerwacja nie została zapisana. Sprawdź wybór i spróbuj ponownie.`,
+        "warning",
+      );
     } else if (status === 400) {
-      result.textContent = data.error;
+      showResult("Sprawdź wybór miejsc i spróbuj ponownie.", "warning");
     } else {
       throw new Error();
     }
   } catch {
     ready = false;
-    result.textContent = "Brak potwierdzenia zapisu. Sprawdź ponownie dostępność miejsc, wybierając seans.";
+    showResult(
+      "Nie udało się potwierdzić rezerwacji. Wybierz seans ponownie, aby sprawdzić dostępność miejsc.",
+      "warning",
+    );
   } finally {
     submitting = false;
     renderSeats();
