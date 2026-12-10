@@ -4,6 +4,9 @@ services:
     image: ${CINEMA_IMAGE:?Set CINEMA_IMAGE}
     environment:
       DATABASE_URL: postgresql+psycopg://cinema:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres/cinema
+      CINEMA_RELEASE: ${CINEMA_RELEASE:-local}
+      CINEMA_REVISION: ${CINEMA_REVISION:-local}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
     ports:
       - "${CINEMA_CADDY_BIND:-127.0.0.1}:5000:5000"
       - "${CINEMA_WIREGUARD_BIND:-127.0.0.2}:5000:5000"
