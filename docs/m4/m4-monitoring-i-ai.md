@@ -6,7 +6,18 @@ Prometheus, Grafana i eksporter AI działają jako osobny projekt Compose na VM 
 
 Aplikację z metrykami wdrożył [przebieg #20](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/48643732889). Zestaw monitoringu uruchomiliśmy osobno na Cloud. W Prometheusie potwierdziliśmy trzy cele w stanie `UP`: `cinema-cloud`, `cinema-edge` i `cinema-ai`.
 
-`UP` oznacza, że Prometheus czyta metryki. Do odbioru zostało pokazać alert po zatrzymaniu WireGuard na Edge i sprawdzić, czy wartość `cinema_ai_last_evaluation_timestamp_seconds` rośnie w kolejnych odczytach. Wyniki porównania modelu z regułą są zapisane niżej.
+## Odbiór M4 · 11 grudnia 2026 r.
+
+M4 zamknęliśmy po próbach na środowisku testowym w Proxmoxie.
+
+| Próba | Co zaobserwowaliśmy |
+| --- | --- |
+| KINO-07 · Odłączenie WireGuard na Edge | Kiosk pokazał ostatni repertuar i informację o niedostępności rezerwacji. Cel `cinema-edge` przeszedł do `DOWN`, a alert `EdgeMetricsUnavailable` przeszedł z `Pending` do `Firing`. Cloud nadal miał status `UP`. |
+| KINO-07 · Przywrócenie połączenia | `cinema-edge` wrócił do `UP`, alert ustąpił, a kiosk ponownie wyświetlił plan miejsc. |
+| KINO-08 · Kolejne oceny AI | W Prometheusie wartość `cinema_ai_last_evaluation_timestamp_seconds` rosła skokowo mniej więcej co 15 sekund. Wyniki porównania modelu z prostą regułą zapisaliśmy poniżej. |
+| Grafana · Odsetek błędów 5xx | Po aktualizacji dashboardu panel pokazuje 0% dla okresów z ruchem bez błędów 5xx. W okresach bez ruchu zostawia przerwy na wykresie. [Poprawka dashboardu](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/commit/30341236e6c7789677106bac09a341b32eb1c474) |
+
+Próbę odłączenia Edge obsługuje alert dostępności Prometheusa. Ocenę modelu sprawdziliśmy osobno na podstawie metryki czasu ostatniej oceny i raportu z danych syntetycznych.
 
 ## Uruchomienie na środowisku testowym
 

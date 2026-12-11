@@ -27,3 +27,8 @@ Potwierdzono automatyczne wdrożenie na Cloud i Edge oraz działanie demo po wyd
 ## Postęp M4 · 10 grudnia 2026 r.
 
 Na Cloud uruchomiliśmy Prometheusa, Grafanę i eksporter AI. Prometheus odczytuje metryki z Cloud, Edge i AI. Ocena modelu na danych syntetycznych jest w repozytorium. Do odbioru pozostały pokaz alertu i sprawdzenie, czy eksporter wykonuje kolejne oceny na VM. [Instrukcja i wyniki M4](m4/m4-monitoring-i-ai.md)
+
+
+## Zamknięcie M4 · 11 grudnia 2026 r.
+
+Na VM Edge zatrzymaliśmy WireGuard. Kiosk pokazał zapisany repertuar, a alert w Prometheusie przeszedł do `Firing`. Po przywróceniu tunelu alert ustąpił, Edge wrócił do `UP`, a kiosk znów wyświetlił plan miejsc. Wykres w Prometheusie potwierdził kolejne oceny AI na Cloud. Sprawdziliśmy też poprawiony wykres błędów 5xx w Grafanie. Następny etap to próba cofnięcia wadliwego wdrożenia i sprawdzenie odmowy dostępu. [Wyniki M4](m4/m4-monitoring-i-ai.md#odbiór-m4--11-grudnia-2026-r) · [Backlog](m2/m2-backlog.md)
