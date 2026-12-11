@@ -3,6 +3,8 @@
 Projekt WSTI PZBI, temat 04 „DevSecOps: bezpieczne wdrażanie aplikacji Edge–Cloud”.
 Budujemy proces bezpiecznego wydawania systemu rezerwacji miejsc w fikcyjnym kinie. Na `main` jest działająca aplikacja rezerwacji i jej testy. M3 zamknięto 8 grudnia 2026 r. Strona i API działają z PostgreSQL na VM Cloud, a kiosk na VM Edge. GitHub Actions buduje, sprawdza, publikuje i wdraża ten sam obraz na obie VM. [Wyniki odbioru M3](docs/m3/m3-plan-prac.md#stan-na-8-grudnia-2026-r).
 
+W M4 uruchomiliśmy Prometheusa, Grafanę i eksporter AI na Cloud. Prometheus odczytuje metryki z Cloud, Edge i AI. Przed zamknięciem M4 zostało pokazanie alertu na VM i sprawdzenie, czy model wykonuje kolejne oceny.
+
 [Opis projektu prostymi słowami](docs/opis-projektu.md)
 
 | Etap | Materiały |

@@ -75,7 +75,7 @@ próbie.
 
 ## Sprawdzenie wydania
 
-- Porównaj digest aplikacji oraz wyniki `/health` dla Cloud i Edge.
+- Porównaj digest aplikacji i wyniki `/health` na obu VM. `/health` kiosku potwierdza, że proces działa. Połączenie z API Cloud potwierdza `online: true` w `/api/repertoire` kiosku.
 - Powtórz z WWW i kiosku rezerwację tego samego wolnego fotela. Obie strony
   korzystają z Cloud i tylko jedna próba powinna dostać kod.
 - Po zapisaniu repertuaru w kiosku zatrzymaj na Edge usługę WireGuard z konsoli VM. Zachowaj plik konfiguracji tunelu. Kiosk ma pokazać cache

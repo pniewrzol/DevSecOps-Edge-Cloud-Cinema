@@ -2,6 +2,12 @@
 
 Prometheus, Grafana i eksporter AI działają jako osobny projekt Compose na VM Cloud. Prometheus pobiera chronione metryki z Cloud, Edge i AI. Grafana pokazuje dostępność, opóźnienie p95, odsetek błędów oraz wersje aplikacji zgłaszane przez oba węzły. Wyniki konkretnych przebiegów, także nieudanych, sprawdzamy w GitHub Actions.
 
+## Co działa na VM
+
+Aplikację z metrykami wdrożył [przebieg #20](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/48643732889). Zestaw monitoringu uruchomiliśmy osobno na Cloud. W Prometheusie potwierdziliśmy trzy cele w stanie `UP`: `cinema-cloud`, `cinema-edge` i `cinema-ai`.
+
+`UP` oznacza, że Prometheus czyta metryki. Do odbioru zostało pokazać alert po zatrzymaniu WireGuard na Edge i sprawdzić, czy wartość `cinema_ai_last_evaluation_timestamp_seconds` rośnie w kolejnych odczytach. Wyniki porównania modelu z regułą są zapisane niżej.
+
 ## Uruchomienie na środowisku testowym
 
 1. Ustaw ten sam losowy `METRICS_TOKEN` w pliku `/opt/cinema/.env` obu VM. Na Edge ustaw też `CINEMA_EDGE_WIREGUARD_BIND` na adres Edge w tunelu. Po wdrożeniu nowego obrazu sprawdź, czy `/metrics` bez tokenu zwraca 401.
@@ -15,6 +21,10 @@ docker compose --env-file monitoring/monitoring.env -f deploy/compose.monitoring
 ```
 
 W Prometheusie sprawdź cele `cinema-cloud`, `cinema-edge` i `cinema-ai`. Na Grafanie otwórz panel „Cinema DevSecOps”. Po zatrzymaniu WireGuard na Edge alert `EdgeMetricsUnavailable` powinien stać się aktywny po upływie warunku 30 sekund i kolejnej ocenie reguły. Po przywróceniu tunelu sprawdź, czy stan celu wrócił do `UP`.
+
+## Dostęp do Grafany
+
+Na laptopie uruchom `ssh -N -L 3000:127.0.0.1:3000 user@ADRES_CLOUD`. Podstaw adres SSH swojej VM Cloud i zostaw terminal otwarty. Otwórz `http://localhost:3000`. Domyślny login to `cinema_admin`, a hasło ustawiliśmy jako `GRAFANA_ADMIN_PASSWORD` w lokalnym pliku monitoringu. Wybierz dashboard „Cinema DevSecOps”.
 
 ## Ocena modelu
 
@@ -31,4 +41,4 @@ Na tych danych model wykrył więcej anomalii, ale zgłosił osiem fałszywych a
 python3 -m ai.evaluate --output-dir /tmp/cinema-evaluation
 ```
 
-[Raport oceny](../../ai/artifacts/evaluation_report.json) · [Plan architektury](../m2/m2-architektura.md) · [Backlog](../m2/m2-backlog.md)
+[Raport oceny](../../ai/artifacts/evaluation_report.json) · [Architektura](../m2/m2-architektura.md) · [Backlog](../m2/m2-backlog.md)

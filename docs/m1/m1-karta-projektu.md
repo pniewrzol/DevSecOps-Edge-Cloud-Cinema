@@ -19,7 +19,7 @@ Poniżej opisano zakres docelowy. [Bieżący stan prac](../m3/m3-plan-prac.md#st
 
 ## Technologia i przepływ
 
-Aplikacja używa Pythona i Flaska. Na Cloud planujemy PostgreSQL do przechowywania rezerwacji. W pierwszej wersji fikcyjne seanse są zapisane w kodzie. Plan wdrożenia obejmuje Docker Compose do uruchamiania usług na dwóch VM z Debianem na Proxmoxie, GitHub Actions do CI/CD, Bandit do SAST, Trivy do skanów i SBOM. MikroTik CHR rozdziela podsieci, a WireGuard łączy oba Debiany. Na Cloud planujemy Prometheus, Grafanę i analizę anomalii w scikit-learn.
+Aplikacja działa we Flasku. Rezerwacje zapisujemy w PostgreSQL na Cloud, a fikcyjne seanse są w kodzie. Docker Compose uruchamia aplikację na dwóch VM z Debianem na Proxmoxie. GitHub Actions testuje i wdraża obraz, Bandit sprawdza kod, a Trivy sprawdza zależności i obraz oraz tworzy SBOM. MikroTik CHR rozdziela podsieci, a WireGuard łączy obie VM. Na Cloud działają Prometheus, Grafana i eksporter z własną implementacją Isolation Forest w Pythonie.
 
 Repozytorium → testy i skany → zatwierdzony obraz w GHCR → Edge i Cloud → monitoring i alerty. Szczegóły są na [diagramie M2](../m2/m2-architektura.md).
 
