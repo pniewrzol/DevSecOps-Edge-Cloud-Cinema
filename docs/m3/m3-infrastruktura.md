@@ -1,79 +1,85 @@
-# M3 — infrastruktura demonstracyjna
+# Infrastruktura demonstracyjna Kino Edge–Cloud
 
-Stan na **8 grudnia 2026 r.** Opis uwzględnia ręczne przełączenie kiosku na Edge i udane automatyczne wdrożenie z GitHub Actions.
+Stan na **12 grudnia 2026 r.**, po zamknięciu M3 i M4. Opis sieci i procedur opiera się na publicznej dokumentacji infrastruktury v1.3.1. Wyniki wdrożeń i monitoringu mają osobne źródła poniżej. Do wdrożenia potrzebny jest również wewnętrzny wykaz adresów i dostępów zespołu.
 
-## Co już działa
+## Co działa na Proxmoxie
 
-Na Proxmoxie działają dwie VM aplikacyjne z Debianem oraz osobna VM z runnerem. MikroTik CHR rozdziela podsieci, a WireGuard łączy Edge z Cloud na potrzeby aplikacji. Runner dociera przez SSH do obu VM, na których Docker Compose uruchamia ten sam obraz z GHCR. [Udane wdrożenie #10](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/48167906968)
-
-| Element | Stan po przełączeniu |
+| Element | Zadanie |
 | --- | --- |
-| Strona i API | Kontener na VM Cloud, TCP 5000 |
-| PostgreSQL | Kontener na VM Cloud z trwałym wolumenem, dostępny dla aplikacji w sieci Compose |
-| Kiosk | Kontener na VM Edge, TCP 5001, z wolumenem na kopię repertuaru |
-| WireGuard | Kiosk pobiera repertuar i wysyła rezerwacje do API Cloud przez tunel |
-| Dostęp z przeglądarki | Chroniona trasa strony prowadzi przez Caddy do Cloud, a trasa kiosku do Edge |
+| VM Cloud (Debian) | Docker Compose uruchamia stronę i API na TCP 5000 oraz PostgreSQL 16 z wolumenem `postgres-data`. Baza jest dostępna dla aplikacji w sieci Compose. |
+| VM Edge (Debian) | Kiosk odpowiada na TCP 5001. Łączy się z API Cloud przez WireGuard i zachowuje ostatni repertuar w wolumenie `edge-cache`. Bez połączenia pokazuje repertuar i blokuje rezerwacje. |
+| VM Runner (Debian) | GitHub Actions pobiera zadania przez połączenie wychodzące. Runner wdraża przez SSH ten sam obraz z GHCR na Cloud i Edge. |
+| MikroTik CHR | RouterOS 7.25.3 według raportu. Rozdziela sieci VM i strefy DMZ oraz PROXY. |
+| Monitoring na Cloud | Osobny Compose uruchamia Prometheusa, Grafanę i eksporter AI. Prometheus pobiera metryki Edge przez WireGuard. |
 
-Pierwsze demo miało oba procesy Gunicorn na Cloud. Po przeniesieniu kiosku jego publiczna trasa prowadzi do Edge. Pozostałości starego wariantu sprawdzamy przy przeglądzie usług i reguł CHR.
+App Cloud i kiosk działają w kontenerach. Jednostki `cinema-cloud.service`, `cinema-kiosk.service` i `cinema.target` pochodzą z pierwszego dema z Gunicornem. Po przełączeniu sprawdzono, że port 5000 na Cloud należy do Dockera i że stare procesy nie wróciły po restarcie VM. [Wdrożenie M3](m3-wdrozenie.md) · [Monitoring i wyniki M4](../m4/m4-monitoring-i-ai.md)
 
 ## Jak biegnie ruch
 
 ```mermaid
 flowchart LR
     U[Przeglądarka] -->|HTTPS| F[Cloudflare]
-    F ---|tunel wychodzący| T[Łącznik w wydzielonej strefie]
-    T -->|HTTPS z weryfikacją certyfikatu| P[Caddy i Basic Auth]
-    subgraph C["VM Cloud"]
-        A[Strona i API 5000]
-        D[(PostgreSQL)]
-        A --> D
-    end
-    subgraph E["VM Edge"]
-        K[Kiosk i kopia repertuaru 5001]
-    end
-    R[VM Runner w osobnej podsieci] -->|HTTPS| G[GitHub Actions]
-    R -->|SSH przez CHR| C
-    R -->|SSH przez CHR| E
-    K -->|API po HTTP wewnątrz WireGuard| A
-    P -->|HTTP w wydzielonej sieci| A
-    P -->|HTTP w wydzielonej sieci| K
+    T[Cloudflared w DMZ] -->|Tunel wychodzący| F
+    T -->|HTTPS 8443 z weryfikacją certyfikatu| P[Caddy i Basic Auth w PROXY]
+    P -->|HTTP 5000| A[Cloud: strona i API]
+    P -->|HTTP 5001| K[Edge: kiosk]
+    A --> D[(PostgreSQL)]
+    K --> L[(Kopia repertuaru)]
+    K -->|API po WireGuard| A
+    M[Prometheus na Cloud] -->|Metryki lokalne| A
+    M -->|Metryki 5001 po WireGuard| K
+    R[VM Runner] -->|HTTPS| G[GitHub Actions]
+    R -->|SSH przez CHR| A
+    R -->|SSH przez CHR| K
 ```
 
-MikroTik CHR domyślnie odrzuca ruch między segmentami i dopuszcza określone wyjątki. Router widzi pakiety WireGuard na UDP 51820. Ruch po odszyfrowaniu filtruje zapora `nftables` na VM Cloud, przed przekierowaniem do kontenerów. Reguła dostępu do API ogranicza ruch do właściwych adresów obu końców tunelu.
+VM mają osobne segmenty i rezerwacje DHCP. Zaufany LAN i VPN mają trasy administracyjne przez router nadrzędny. Opcja DHCP 121 dostarcza trasę wybranym klientom. Dostęp nadal podlega regułom zapory. CHR odrzuca ruch między segmentami poza opisanymi wyjątkami i używa maskarady w kierunku WAN.
 
-| Kierunek | Zasada |
+| Kierunek | Reguła wg dokumentacji operatora |
 | --- | --- |
-| Edge → Cloud poza tunelem | Dozwolony transport WireGuard na UDP 51820. Bezpośredni HTTP i SSH są blokowane |
-| Edge → Cloud przez tunel | Dozwolony dostęp do API na TCP 5000. Dopuszczono też ograniczony ruch diagnostyczny i odpowiedzi na istniejące połączenia. Porty administracyjne są blokowane |
-| Caddy → VM Cloud | Dostęp do strony/API na TCP 5000 |
-| Caddy → VM Edge | Dostęp do kiosku na TCP 5001 |
-| Runner → Cloud i Edge | Dostęp SSH na TCP 22 przez CHR poza tunelem aplikacji |
-| Runner → GitHub Actions | Połączenie wychodzące HTTPS do pobierania zadań i wysyłania wyników |
-| VM → Internet i sieci prywatne | Ruch wychodzący do Internetu jest ograniczony zgodnie z polityką. Nowe połączenia do sieci prywatnych i zarządzania routerem są blokowane z wyjątkiem diagnostyki bramy |
+| Edge → Cloud poza tunelem | UDP 51820 dla WireGuard. Bezpośredni TCP 5000 jest blokowany. |
+| Edge → Cloud w tunelu | TCP 5000 do API. Filtr `nftables` na Cloud przed przekierowaniem Dockera dopuszcza właściwego peera, odpowiedzi i ograniczony ICMP. |
+| Cloud → Edge w tunelu | Prometheus czyta chronione `/metrics` kiosku na TCP 5001. Dostęp administracyjny odbywa się osobną trasą. |
+| Runner → Cloud i Edge | TCP 22 przez CHR. Dostęp do pozostałych projektów jest blokowany. |
+| Runner → WAN | HTTPS do GitHuba i GHCR, DNS do wyznaczonych resolverów oraz wyjątki dla RustDesk. |
+| Cloudflared → WAN i PROXY | Połączenie wychodzące do Cloudflare na TCP/UDP 7844. Do Caddy w PROXY prowadzi TCP 8443. |
+| Caddy → Cloud i Edge | TCP 5000 do strony/API i TCP 5001 do kiosku. |
+| Zaufany LAN/VPN → VM | Dostęp administracyjny według reguł CHR, w tym SSH i Portainer tam, gdzie jest używany. |
 
-## Uruchamianie i dostęp do demo
+Cloudflare Tunnel działa bez publicznego przekierowania portów. Cloudflared weryfikuje certyfikat Caddy i nazwę serwera. Caddy wymaga Basic Auth, przechowuje skróty haseł bcrypt i usuwa nagłówek `Authorization` przed wysłaniem żądania do aplikacji. Ostatni odcinek Caddy → aplikacja używa HTTP w wydzielonej sieci. Bezpośrednie wejście z LAN/VPN podlega regułom dostępu tej sieci.
 
-Docker Compose uruchamia aplikację, bazę i kiosk. Usługi `cinema-cloud.service` i `cinema-kiosk.service` należą do poprzedniego wariantu demonstracyjnego. Na VM Cloud `wg-quick@wg0.service` uruchamia tunel, a `devsecops-wireguard-firewall.service` ładuje reguły ograniczające ruch VPN.
+Na CHR skrypty `CINEMA-STATUS`, `CINEMA-DISABLE` i `CINEMA-ENABLE` odczytują lub zmieniają reguły publikacji między DMZ i PROXY. Status `ONLINE` opisuje stan reguł. Stan aplikacji sprawdza się osobno przez publiczną trasę, z logowaniem i bez niego.
 
-Cloudflare Tunnel pozwala udostępnić demo bez przekierowywania portów na CHR i routerze nadrzędnym. Łącznik kontaktuje się z Caddy po HTTPS i sprawdza certyfikat wystawiony przez prywatny urząd certyfikacji. Caddy wymaga Basic Auth, weryfikuje hasła zapisane jako skróty bcrypt i usuwa nagłówek `Authorization` przed przekazaniem żądania do aplikacji. Odcinek Caddy → kontenery aplikacji używa HTTP w wydzielonej sieci. Basic Auth jest rozwiązaniem dla demo. W przyszłości można zastosować dostęp z uwierzytelnianiem wieloskładnikowym.
+## Uruchomienie i sprawdzenie
 
-## Wyniki z raportu przed przełączeniem
+1. Przygotuj na Proxmoxie VM Cloud, Edge i Runner, rezerwacje DHCP oraz trasy administracyjne. Przy klonowaniu sprawdź unikalne nazwy, MAC, `machine-id` oraz klucze hostów SSH. Na Cloud i Edge potrzebne są Docker Engine z poleceniem `docker compose`, WireGuard, `nftables` i `flock`.
+2. Skonfiguruj filtr hosta i tunel. Na Cloud usługę `devsecops-wireguard-firewall.service` uruchamia się przed `wg-quick@wg0.service`. Sprawdź aktywność tunelu i dostęp do API. Odciski kluczy SSH potwierdź przez konsolę VM przed aktualizacją `CINEMA_KNOWN_HOSTS`.
+3. Przygotuj `/opt/cinema/.env` na obu VM zgodnie z instrukcją wdrożenia. Dla monitoringu oba węzły potrzebują tego samego `METRICS_TOKEN`, a Edge dodatkowo `CINEMA_EDGE_WIREGUARD_BIND`. Konto wdrożeniowe zapisuje w `/opt/cinema` i obsługuje Dockera. Dostęp do grupy `docker` daje uprawnienia równoważne rootowi. Ogranicz użycie runnera do zaufanych wdrożeń. Etykieta służy do wyboru maszyny, a dostęp kontrolują ustawienia repozytorium i środowiska wdrożeniowego.
+4. Wdróż Cloud, potem Edge. Na Cloud `/health` sprawdza też połączenie z bazą. Na Edge sprawdź `/health` i `online: true` w `/api/repertoire`. Porównaj digest obrazu na obu VM, po czym sprawdź publiczne trasy i zrób próbną rezerwację.
+5. Na Cloud uruchom osobno monitoring. Sprawdź trzy cele Prometheusa i HTTP 401 przy próbie odczytu `/metrics` bez tokenu. Grafana i Prometheus domyślnie słuchają na pętli zwrotnej Cloud, a eksporter AI działa wewnątrz sieci Compose. Operator korzysta z tunelu SSH.
 
-| Próba | Wynik opisany w raporcie |
+[Instrukcja wdrożenia aplikacji i runnera](m3-wdrozenie.md) · [Instrukcja monitoringu i tunelu do Grafany](../m4/m4-monitoring-i-ai.md) · [Workflow wydania](../../.github/workflows/release.yml)
+
+## Wyniki sprawdzeń i źródła
+
+| Sprawdzenie | Wynik |
 | --- | --- |
-| Internet, DNS i HTTPS z obu VM | Działały |
-| Izolacja od sieci prywatnych i ruch poza tunelem | Badane ścieżki były blokowane |
-| Łączność WireGuard w obu kierunkach | 0% utraty pakietów w próbie ICMP |
-| API przez tunel oraz obie aplikacje lokalnie | `/health` zwrócił `status: ok` |
-| SSH i porty Portainera przez tunel | Blokada potwierdzona próbami i licznikami zapory |
-| Publiczne `/health` strony i kiosku bez logowania | Obie trasy zwróciły HTTP 401 |
+| Sieć administracyjna, segmentacja, SSH i Portainer | Raport operatora opisuje pozytywny wynik na badanych ścieżkach. Próby objęły też dostęp do API przez WireGuard oraz blokadę SSH i Portainera przez ten tunel. |
+| Publiczne trasy | W raporcie operatora obie trasy bez Basic Auth zwróciły HTTP 401, a po zalogowaniu potwierdzono rezerwację. |
+| CI/CD | W przebiegu #21 pierwsza próba `deploy` zakończyła się błędem. Raport operatora wskazuje nieaktualne `known_hosts`. W ostatniej próbie GitHub Actions potwierdza powodzenie `verify`, `publish` i `deploy`. [Przebieg #21](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/48886052911) |
+| Blokada wydania | Celowy błąd Trivy zatrzymał zadanie `verify`, a publikacja i wdrożenie zostały pominięte. [Przebieg #6](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/47924472268) |
+| Monitoring i AI | Przy odłączeniu WireGuard kiosk pokazał kopię repertuaru, a alert przeszedł do `Firing`. Po powrocie tunelu ustąpił. Potwierdzono kolejne oceny modelu na Cloud. [Odbiór M4](../m4/m4-monitoring-i-ai.md#odbiór-m4--11-grudnia-2026-r) |
+| Kopie zapasowe | Operator potwierdził wykonanie kopii. Raport nie zawiera wyniku próbnego odtworzenia. |
 
-Te wyniki dotyczą wcześniejszego układu. Zachowanie kiosku bez dostępu do API sprawdzono przed migracją. Po przełączeniu kiosk działa na osobnej VM. Po odtworzeniu interfejsu WireGuard zespół potwierdził działanie API oraz poprawne odpowiedzi `/health`. To wynik sprawdzenia po przywróceniu łączności. Odtwarzanie środowiska z kopii pozostaje osobną próbą.
+## Utrzymanie i odzyskiwanie
 
-## Próba utraty połączenia i odtworzenie tunelu
+- **Próba utraty połączenia.** Z konsoli Proxmoxa na Edge najpierw otwórz repertuar kiosku. Zatrzymaj `wg-quick@wg0.service`, odśwież kiosk i sprawdź komunikat offline oraz alert w Prometheusie. Włącz usługę ponownie i sprawdź `online: true`, `cinema-edge` w stanie `UP` i ustąpienie alertu.
+- **Tunel po usunięciu interfejsu.** Jeśli właściwy `/etc/wireguard/wg0.conf` istnieje, przywróć interfejs przez `sudo systemctl restart wg-quick@wg0.service`. Brakujący plik odtwórz z kopii przeznaczonej dla tej VM.
+- **Błąd klucza hosta SSH.** Porównaj odcisk z konsolą VM i zaktualizuj zweryfikowany wpis w `CINEMA_KNOWN_HOSTS`. Zachowaj ścisłą weryfikację hosta w potoku.
+- **Błąd 502 albo brak metryk Edge.** Dla 502 sprawdź backend, Caddy, Cloudflared i reguły publikacji CHR. Dla braku metryk sprawdź WireGuard, port kiosku w tunelu i zgodność tokenu.
+- **Kopie.** Według raportu obejmują CHR wraz z dodatkowym dyskiem, VM aplikacyjne i runnera, dane PostgreSQL, kiosku i monitoringu oraz konfigurację. Sam tekstowy eksport RouterOS nie obejmuje danych kontenerów, plików konfiguracji i certyfikatów. Kopie z kluczami i sekretami przechowuj poza repozytorium. Próbne odzyskiwanie zacznij w odizolowanej sieci od CHR, potem odtwórz Cloud z bazą, Edge, monitoring i runnera.
+- **Rollback wydania.** Aktualny potok zatrzymuje się po błędzie kontroli zdrowia. M5 ma potwierdzić przywrócenie poprzedniego obrazu i odpowiadającego mu Compose na węzłach objętych aktualizacją, z zachowaniem rezerwacji i ponowną kontrolą zdrowia. Procedura ręcznego wdrożenia sprawdzonego obrazu jest w instrukcji M3.
 
-Próbę wykonuj z konsoli Proxmoxa na Edge. Najpierw otwórz repertuar kiosku. Zatrzymaj usługę `wg-quick@wg0.service`, odśwież kiosk i sprawdź jego zachowanie offline. Potem przywróć usługę i sprawdź `/api/repertoire` z wynikiem `online: true` oraz odpowiedzi `/health`. Plik konfiguracji tunelu zachowaj przez całą próbę.
+Dokument obejmuje stan działającego demo po M4. Do M6 zostaje powtórzenie wdrożenia przez drugą osobę z instrukcji i przegląd konfiguracji hostów oraz uprawnień runnera. Zakres potwierdzonej izolacji dotyczy badanych reguł, a aktualny stan panelu Cloudflare wymaga sprawdzenia u operatora. Odtworzenie z kopii to osobna próba odporności.
 
-Jeżeli usunięto sam interfejs, a `/etc/wireguard/wg0.conf` istnieje, przywróć interfejs przez `sudo systemctl restart wg-quick@wg0.service`. Jeśli brakuje pliku, przywróć kopię konfiguracji tej VM. Do repozytorium zapisujemy wyłącznie wyniki prób, bez konfiguracji zawierającej klucze.
-
-[Plan M3](m3-plan-prac.md) · [Architektura docelowa](../m2/m2-architektura.md) · [Backlog](../m2/m2-backlog.md)
+[Plan M3](m3-plan-prac.md) · [Architektura](../m2/m2-architektura.md) · [Backlog M5–M7](../m2/m2-backlog.md)

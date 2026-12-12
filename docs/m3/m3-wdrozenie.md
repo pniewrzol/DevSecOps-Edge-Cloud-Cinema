@@ -7,7 +7,7 @@ Pierwsze demo z 7 grudnia wdrożono ręcznie. 8 grudnia GitHub Actions automatyc
 
 ## Ustawienia na VM
 
-Na obu Debianach potrzebne są Docker Engine, Compose v2 z `up --wait`, `flock`
+Na obu Debianach potrzebne są Docker Engine, `docker compose` z obsługą `up --wait`, `flock`
 i konto wdrożeniowe dostępne przez SSH. Konto musi obsługiwać Dockera i zapisywać
 pliki w `/opt/cinema`. Na każdej VM utwórz tam plik `.env` z prawami `0600`.
 Jeśli pakiet GHCR jest prywatny, zaloguj konto wdrożeniowe do rejestru z
@@ -17,6 +17,10 @@ uprawnieniem do pobrania obrazu.
 | --- | --- |
 | Cloud | `POSTGRES_PASSWORD` z `openssl rand -hex 32`. Ustaw `CINEMA_CADDY_BIND` na adres Cloud osiągalny z Caddy, a `CINEMA_WIREGUARD_BIND` na adres Cloud w tunelu. Adresy muszą być różne. |
 | Edge | Ustaw `CINEMA_CLOUD_URL=http://<adres-Cloud-w-WireGuard>:5000` i `CINEMA_EDGE_BIND` na adres Edge osiągalny z Caddy. |
+
+Gdy uruchamiasz monitoring M4, ustaw też wspólny `METRICS_TOKEN` w `.env` obu VM.
+Na Edge ustaw `CINEMA_EDGE_WIREGUARD_BIND` na adres Edge w tunelu, żeby
+Prometheus z Cloud mógł pobierać metryki kiosku na TCP 5001. [Monitoring i konfiguracja tokenu](../m4/m4-monitoring-i-ai.md)
 
 Domyślnie Compose publikuje porty tylko na pętli zwrotnej. PostgreSQL jest dostępny
 dla aplikacji wewnątrz sieci Compose na Cloud. Wolumen `postgres-data` zachowuje
