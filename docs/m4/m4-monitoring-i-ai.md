@@ -62,6 +62,10 @@ W lokalnym `monitoring/monitoring.env` na Cloud ustaw `OPENROUTER_API_KEY`. Zmie
 
 Panel **Ostatnie opisy anomalii (OpenRouter)** pokazuje węzeł, model, czas i ostatni uzyskany opis. Nowy opis zastępuje poprzedni opis danego węzła. Stan jest odbudowywany po restarcie eksportera przy kolejnej anomalii. Eksporter próbuje pobrać opis najwyżej raz na 15 minut dla każdego węzła. Przy pustej tabeli sprawdź, czy wykryto anomalię i czy logi eksportera zawierają `openrouter_unavailable`.
 
+### Próba na Proxmoxie · 12 grudnia 2026 r.
+
+Podczas kontrolowanej przerwy w dostępie kiosku do API Cloud Prometheus nadal zbierał metryki Edge. Kiosk zwracał błędy `5xx`, a w Grafanie pojawiły się stan **ANOMALIA** i alerty `EdgeCloudApiOffline` oraz `AIAnomalyDetected`. Panel opisów pokazał wpis dla `edge` wygenerowany przez `deepseek/deepseek-v4-flash`. W chwili oceny opis wskazywał ok. 76% błędów `5xx` i wynik anomalii 0,676. Próba potwierdza przepływ od detekcji na Cloud do wyświetlenia opisu w Grafanie.
+
 ## Ocena modelu
 
 Isolation Forest uczy się na normalnych przebiegach. Osobny syntetyczny zbiór testowy ma 320 okien, w tym 120 z anomalią. Reguła bazowa reaguje przy p95 ponad 500 ms lub odsetku błędów 5xx ponad 5%.
