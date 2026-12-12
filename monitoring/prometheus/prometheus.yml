@@ -41,7 +41,7 @@ scrape_configs:
       credentials_file: /run/secrets/metrics_token
     static_configs:
       - targets:
-          - ai:9108
+          - ai-exporter:9108
         labels:
           role: ai
           zone: cloud-local

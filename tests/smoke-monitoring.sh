@@ -53,7 +53,7 @@ tests:
 YAML
 
 # The sample can only appear after Prometheus authenticates to the running exporter.
-"${monitoring[@]}" exec -T ai python - <<'PY'
+"${monitoring[@]}" exec -T ai-exporter python - <<'PY'
 import json
 import time
 from urllib.parse import urlencode

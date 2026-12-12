@@ -1,8 +1,8 @@
 name: cinema-monitoring
 
 x-local-no-proxy: &local-no-proxy
-  NO_PROXY: localhost,127.0.0.1,prometheus,ai
-  no_proxy: localhost,127.0.0.1,prometheus,ai
+  NO_PROXY: localhost,127.0.0.1,prometheus,ai-exporter
+  no_proxy: localhost,127.0.0.1,prometheus,ai-exporter
 
 services:
   prometheus:
@@ -43,33 +43,42 @@ services:
       retries: 12
     restart: unless-stopped
 
-  ai:
+  ai-exporter:
     build:
       context: ..
       dockerfile: ai/Dockerfile
+    user: "65534:65534"
     read_only: true
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
     pids_limit: 64
-    mem_limit: 128m
+    mem_limit: 256m
     environment:
       <<: *local-no-proxy
       AI_EXPORTER_BIND: "0.0.0.0"
-      PROMETHEUS_URL: http://prometheus:9090
-      METRICS_TOKEN_FILE: /run/secrets/metrics_token
+      AI_EXPORTER_PORT: "9108"
+      PROMETHEUS_URL: "http://prometheus:9090"
+      METRICS_TOKEN_FILE: "/run/secrets/metrics_token"
+      AI_MODEL_PATH: "/app/ai/artifacts/isolation_forest_model.json"
+      AI_POLL_INTERVAL_SECONDS: "15"
+      OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:-}"
     volumes:
       - ${METRICS_TOKEN_FILE:-../monitoring/secrets/metrics_token}:/run/secrets/metrics_token:ro
+    tmpfs:
+      - /tmp:noexec,nosuid,size=16m
+    ports:
+      - "${MONITORING_AI_BIND:-127.0.0.1}:9108:9108"
     depends_on:
       prometheus:
         condition: service_healthy
     networks:
       - monitoring-net
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9108/health', timeout=3).close()"]
-      interval: 5s
-      timeout: 4s
+      test: ["CMD", "python", "-c", "import json, urllib.request; data = json.load(urllib.request.urlopen('http://127.0.0.1:9108/health', timeout=3)); raise SystemExit(data != {'status': 'ok', 'role': 'ai'})"]
+      interval: 10s
+      timeout: 5s
       retries: 12
     restart: unless-stopped
 

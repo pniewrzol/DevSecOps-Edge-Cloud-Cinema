@@ -37,6 +37,25 @@ W Prometheusie sprawdź cele `cinema-cloud`, `cinema-edge` i `cinema-ai`. Na Gra
 
 Na laptopie uruchom `ssh -N -L 3000:127.0.0.1:3000 user@ADRES_CLOUD`. Podstaw adres SSH swojej VM Cloud i zostaw terminal otwarty. Otwórz `http://localhost:3000`. Domyślny login to `cinema_admin`, a hasło ustawiliśmy jako `GRAFANA_ADMIN_PASSWORD` w lokalnym pliku monitoringu. Wybierz dashboard „Cinema DevSecOps”.
 
+## Powtórzenie dema M4
+
+Z katalogu repozytorium, po zainstalowaniu zależności z `requirements.txt`, uruchom:
+
+```bash
+python3 -m scripts.demo_m4
+```
+
+Skrypt uruchamia lokalne instancje aplikacji z tymczasową bazą i wypisuje wyniki w JSON. Pokazuje rezerwację, zachowanie kiosku po utracie Cloud, odczyt chronionych metryk i trzy przykłady oceny AI. Pokaz alertu Prometheusa na VM wykonaj osobno według procedury powyżej.
+
+Na istniejącej VM Cloud po pobraniu zmian zaktualizuj projekt `cinema-monitoring`. Usługa eksportera ma teraz nazwę `ai-exporter`. Opcja `--remove-orphans` usuwa pozostały kontener starej usługi `ai` z tego projektu. Istniejące wolumeny pozostają w użyciu.
+
+```bash
+docker compose --env-file monitoring/monitoring.env \
+  -f deploy/compose.monitoring.yaml up -d --build --wait --remove-orphans
+```
+
+Domyślnie port eksportera `9108` można sprawdzić lokalnie na Cloud. Po aktualizacji sprawdź `/health` eksportera i trzy cele Prometheusa. OpenRouter jest opcjonalny. Jeśli włączysz go przez `OPENROUTER_API_KEY` w lokalnej konfiguracji monitoringu, eksporter może wysłać do niego zbiorcze metryki, żeby uzyskać opis anomalii.
+
 ## Ocena modelu
 
 Isolation Forest uczy się na normalnych przebiegach. Osobny syntetyczny zbiór testowy ma 320 okien, w tym 120 z anomalią. Reguła bazowa reaguje przy p95 ponad 500 ms lub odsetku błędów 5xx ponad 5%.
