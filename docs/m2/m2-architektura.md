@@ -1,6 +1,6 @@
 # M2 — architektura i przepływ danych
 
-Diagram pokazuje układ M3 oraz plan monitoringu M4. Od 7 grudnia kiosk działa na osobnej VM Edge, a WWW, API i PostgreSQL na Cloud. Pierwsze wdrożenie wykonano ręcznie. 8 grudnia potwierdzono automatyczne wdrożenie obrazu z GHCR na obie VM. [Wdrożenie #10](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/48167906968) [Stan infrastruktury](../m3/m3-infrastruktura.md)
+Diagram pokazuje działający układ aplikacji i monitoringu. Od 7 grudnia kiosk działa na osobnej VM Edge, a WWW, API i PostgreSQL na Cloud. Pierwsze wdrożenie wykonano ręcznie. 8 grudnia potwierdzono automatyczne wdrożenie obrazu z GHCR na obie VM. [Wdrożenie #10](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/48167906968) [Stan infrastruktury](../m3/m3-infrastruktura.md)
 
 ```mermaid
 flowchart LR
@@ -40,13 +40,13 @@ flowchart LR
 | Repozytorium → CI | PR uruchamia testy, Bandit i skan zależności. Runner PR ma dostęp tylko do odczytu, bez sekretów wydania. |
 | CI → GHCR | Workflow buduje i skanuje obraz na runnerze GitHub Actions. Publikacja jest ograniczona do `main`. Skan obrazu i SBOM powstają przed publikacją. Zadanie publikacji używa uprawnienia zapisu wyłącznie do właściwego pakietu. |
 | GHCR → Edge i Cloud | Krok `deploy` używa środowiska `cinema-m3` i runnera z dostępem SSH do obu VM. Obie maszyny pobierają obraz z GHCR po przypiętym digescie. |
-| Widz → aplikacja | Przeglądanie fikcyjnego repertuaru, wybór miejsc i rezerwacja przez HTTPS. Panel operatora i punkty monitoringu wymagają uwierzytelnienia i są dostępne w sieci administracyjnej. |
+| Widz → aplikacja | Przeglądanie fikcyjnego repertuaru, wybór miejsc i rezerwacja przez HTTPS. Dostęp do demo wymaga logowania przez Caddy. Prometheus odczytuje metryki z tokenem. Grafana domyślnie jest dostępna lokalnie na Cloud. |
 | Edge → API Cloud | W wariancie demo M3 kiosk pobiera repertuar i wysyła rezerwacje po HTTP wewnątrz szyfrowanego tunelu WireGuard. Dostęp ograniczają klucze peerów i reguły zapory. HTTPS i Basic Auth dotyczą publicznych tras przez Caddy. |
 | Cloud → baza | API używa konta z uprawnieniami potrzebnymi do obsługi rezerwacji. Baza jest dostępna tylko w prywatnej sieci Cloud. |
 | Prometheus → aplikacje | Na Cloud odczyt lokalny, na Edge odczyt przez WireGuard. Zbieramy liczbę żądań, opóźnienia i błędy 5xx. |
 | CI → log wydania | Zapisujemy czas wdrożenia, digest, wynik skanu i zdrowie obu węzłów. Identyfikator wydania pozwala powiązać log z wersją aplikacji. |
 
-MikroTik CHR rozdziela podsieci VM na Proxmoxie i przepuszcza ruch WireGuard. Tunel kończy się na obu Debianach. Kiosk używa tunelu do komunikacji z API. Odczyt metryk Edge z Cloud przez tunel jest planowany na M4 i wymaga sprawdzenia odpowiedniej reguły dostępu. Kryterium odbioru przewiduje, że strona WWW działa także po przerwaniu tunelu.
+MikroTik CHR rozdziela podsieci VM na Proxmoxie i przepuszcza ruch WireGuard. Tunel kończy się na obu Debianach. Kiosk używa tunelu do komunikacji z API. Prometheus z Cloud odczytuje metryki Edge przez tunel. Zespół potwierdził, że cele Cloud, Edge i AI mają status `UP`. Kryterium odbioru przewiduje, że strona WWW działa także po przerwaniu tunelu.
 
 ## Jak działa rezerwacja
 
@@ -58,6 +58,6 @@ W M3 potok wdraża na oba węzły obraz wskazany tym samym digestem, z konfigura
 
 ## Monitoring i AI
 
-Na M4 planujemy Prometheus, Grafanę i lokalny skrypt AI na Cloud. Grafana ma pokazywać zdrowie obu węzłów, opóźnienia i błędy. Brak odczytu metryk Edge ma uruchamiać zwykły alert dostępności. Obecny plan oceny AI dotyczy pogorszenia działania po aktualizacji. Wykrywanie masowych prób rezerwacji i komunikaty na Discordzie są propozycjami do decyzji zespołu.
+Na Cloud działają Prometheus, Grafana i eksporter z własną implementacją Isolation Forest w Pythonie. Grafana pokazuje dostępność, opóźnienia, błędy i wersje uruchomione na obu VM. Brak odczytu metryk Edge uruchamia zwykły alert dostępności. Model służy do wykrywania nietypowej pracy aplikacji po aktualizacji. Wykrywanie masowych rezerwacji i komunikaty na Discordzie pozostają pomysłami na rozszerzenie. [Instrukcja i stan M4](../m4/m4-monitoring-i-ai.md)
 
 Isolation Forest uczymy na normalnych oknach danych laboratoryjnych. Cechy to czas odpowiedzi p95, odsetek odpowiedzi 5xx i liczba żądań. Czas wdrożenia zapisujemy w logu jako kontekst. W osobnych seriach testowych oznaczamy okna normalne oraz z kontrolowanym opóźnieniem lub błędami aplikacji. Dzielimy dane według całych przebiegów, żeby okna z jednego wydania nie trafiły do obu zbiorów. Podajemy precision, recall i F1 klasy anomalii i porównujemy z regułą „p95 powyżej 500 ms lub ponad 5% odpowiedzi 5xx”. Progi zatwierdzamy przed testem. Wyniki opisują zachowanie w laboratorium. Alert pomaga operatorowi sprawdzić wydanie. Opcjonalnie skrypt w Cloud wysyła zbiorcze metryki do OpenRouter, by opisać alert. Klucz zostaje poza Git, a wykrywanie działa lokalnie przy niedostępności OpenRouter.

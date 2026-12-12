@@ -2,6 +2,23 @@
 
 Prometheus, Grafana i eksporter AI działają jako osobny projekt Compose na VM Cloud. Prometheus pobiera chronione metryki z Cloud, Edge i AI. Grafana pokazuje dostępność, opóźnienie p95, odsetek błędów oraz wersje aplikacji zgłaszane przez oba węzły. Wyniki konkretnych przebiegów, także nieudanych, sprawdzamy w GitHub Actions.
 
+## Co działa na VM
+
+Aplikację z metrykami wdrożył [przebieg #20](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/48643732889). Zestaw monitoringu uruchomiliśmy osobno na Cloud. W Prometheusie potwierdziliśmy trzy cele w stanie `UP`: `cinema-cloud`, `cinema-edge` i `cinema-ai`.
+
+## Odbiór M4 · 11 grudnia 2026 r.
+
+M4 zamknęliśmy po próbach na środowisku testowym w Proxmoxie.
+
+| Próba | Co zaobserwowaliśmy |
+| --- | --- |
+| KINO-07 · Odłączenie WireGuard na Edge | Kiosk pokazał ostatni repertuar i informację o niedostępności rezerwacji. Cel `cinema-edge` przeszedł do `DOWN`, a alert `EdgeMetricsUnavailable` przeszedł z `Pending` do `Firing`. Cloud nadal miał status `UP`. |
+| KINO-07 · Przywrócenie połączenia | `cinema-edge` wrócił do `UP`, alert ustąpił, a kiosk ponownie wyświetlił plan miejsc. |
+| KINO-08 · Kolejne oceny AI | W Prometheusie wartość `cinema_ai_last_evaluation_timestamp_seconds` rosła skokowo mniej więcej co 15 sekund. Wyniki porównania modelu z prostą regułą zapisaliśmy poniżej. |
+| Grafana · Odsetek błędów 5xx | Po aktualizacji dashboardu panel pokazuje 0% dla okresów z ruchem bez błędów 5xx. W okresach bez ruchu zostawia przerwy na wykresie. [Poprawka dashboardu](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/commit/30341236e6c7789677106bac09a341b32eb1c474) |
+
+Próbę odłączenia Edge obsługuje alert dostępności Prometheusa. Ocenę modelu sprawdziliśmy osobno na podstawie metryki czasu ostatniej oceny i raportu z danych syntetycznych.
+
 ## Uruchomienie na środowisku testowym
 
 1. Ustaw ten sam losowy `METRICS_TOKEN` w pliku `/opt/cinema/.env` obu VM. Na Edge ustaw też `CINEMA_EDGE_WIREGUARD_BIND` na adres Edge w tunelu. Po wdrożeniu nowego obrazu sprawdź, czy `/metrics` bez tokenu zwraca 401.
@@ -15,6 +32,10 @@ docker compose --env-file monitoring/monitoring.env -f deploy/compose.monitoring
 ```
 
 W Prometheusie sprawdź cele `cinema-cloud`, `cinema-edge` i `cinema-ai`. Na Grafanie otwórz panel „Cinema DevSecOps”. Po zatrzymaniu WireGuard na Edge alert `EdgeMetricsUnavailable` powinien stać się aktywny po upływie warunku 30 sekund i kolejnej ocenie reguły. Po przywróceniu tunelu sprawdź, czy stan celu wrócił do `UP`.
+
+## Dostęp do Grafany
+
+Na laptopie uruchom `ssh -N -L 3000:127.0.0.1:3000 user@ADRES_CLOUD`. Podstaw adres SSH swojej VM Cloud i zostaw terminal otwarty. Otwórz `http://localhost:3000`. Domyślny login to `cinema_admin`, a hasło ustawiliśmy jako `GRAFANA_ADMIN_PASSWORD` w lokalnym pliku monitoringu. Wybierz dashboard „Cinema DevSecOps”.
 
 ## Powtórzenie dema M4
 
@@ -50,4 +71,4 @@ Na tych danych model wykrył więcej anomalii, ale zgłosił osiem fałszywych a
 python3 -m ai.evaluate --output-dir /tmp/cinema-evaluation
 ```
 
-[Raport oceny](../../ai/artifacts/evaluation_report.json) · [Plan architektury](../m2/m2-architektura.md) · [Backlog](../m2/m2-backlog.md)
+[Raport oceny](../../ai/artifacts/evaluation_report.json) · [Architektura](../m2/m2-architektura.md) · [Backlog](../m2/m2-backlog.md)

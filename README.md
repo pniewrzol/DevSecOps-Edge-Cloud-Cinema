@@ -3,6 +3,8 @@
 Projekt WSTI PZBI, temat 04 „DevSecOps: bezpieczne wdrażanie aplikacji Edge–Cloud”.
 Budujemy proces bezpiecznego wydawania systemu rezerwacji miejsc w fikcyjnym kinie. Na `main` jest działająca aplikacja rezerwacji i jej testy. M3 zamknięto 8 grudnia 2026 r. Strona i API działają z PostgreSQL na VM Cloud, a kiosk na VM Edge. GitHub Actions buduje, sprawdza, publikuje i wdraża ten sam obraz na obie VM. [Wyniki odbioru M3](docs/m3/m3-plan-prac.md#stan-na-8-grudnia-2026-r).
 
+M4 zamknęliśmy 11 grudnia 2026 r. Na Proxmoxie sprawdziliśmy, że alert o utracie metryk Edge pojawia się po odłączeniu tunelu i ustępuje po jego przywróceniu. Potwierdziliśmy też kolejne oceny modelu na Cloud. W M5 przygotujemy i przetestujemy powrót do poprzedniego obrazu. [Wyniki odbioru M4](docs/m4/m4-monitoring-i-ai.md#odbiór-m4--11-grudnia-2026-r) · [Backlog](docs/m2/m2-backlog.md)
+
 [Opis projektu prostymi słowami](docs/opis-projektu.md)
 
 | Etap | Materiały |

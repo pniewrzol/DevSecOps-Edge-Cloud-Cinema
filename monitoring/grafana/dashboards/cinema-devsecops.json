@@ -491,7 +491,7 @@
         {
           "refId": "A",
           "legendFormat": "{{role}} 5xx %",
-          "expr": "100 * (sum by (role) (rate(cinema_http_requests_total{status_class=\"5xx\"}[2m])) / clamp_min(sum by (role) (rate(cinema_http_requests_total[2m])), 1e-9))"
+          "expr": "100 * (\n  (\n    sum by (role) (rate(cinema_http_requests_total{status_class=\"5xx\"}[2m]))\n    or on (role)\n    (0 * sum by (role) (rate(cinema_http_requests_total[2m])))\n  )\n  / (sum by (role) (rate(cinema_http_requests_total[2m])) > 0)\n)"
         }
       ],
       "fieldConfig": {

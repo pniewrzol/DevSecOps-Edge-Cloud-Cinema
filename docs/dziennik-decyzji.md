@@ -23,3 +23,12 @@ Obraz z udanego przebiegu GitHub Actions wdrożono ręcznie na obu VM. Cloud kor
 ## Zamknięcie M3 · 8 grudnia 2026 r.
 
 Potwierdzono automatyczne wdrożenie na Cloud i Edge oraz działanie demo po wydaniu. Próba kontrolowana wykazała, że błąd Trivy zatrzymuje publikację i wdrożenie. Poprawki favicony i komunikatów mogą trafić do kolejnego wydania. [Wdrożenie #10](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/48167906968) · [Próba blokady #6](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/47924472268)
+
+## Postęp M4 · 10 grudnia 2026 r.
+
+Na Cloud uruchomiliśmy Prometheusa, Grafanę i eksporter AI. Prometheus odczytuje metryki z Cloud, Edge i AI. Ocena modelu na danych syntetycznych jest w repozytorium. Do odbioru pozostały pokaz alertu i sprawdzenie, czy eksporter wykonuje kolejne oceny na VM. [Instrukcja i wyniki M4](m4/m4-monitoring-i-ai.md)
+
+
+## Zamknięcie M4 · 11 grudnia 2026 r.
+
+Na VM Edge zatrzymaliśmy WireGuard. Kiosk pokazał zapisany repertuar, a alert w Prometheusie przeszedł do `Firing`. Po przywróceniu tunelu alert ustąpił, Edge wrócił do `UP`, a kiosk znów wyświetlił plan miejsc. Wykres w Prometheusie potwierdził kolejne oceny AI na Cloud. Sprawdziliśmy też poprawiony wykres błędów 5xx w Grafanie. Następny etap to próba cofnięcia wadliwego wdrożenia i sprawdzenie odmowy dostępu. [Wyniki M4](m4/m4-monitoring-i-ai.md#odbiór-m4--11-grudnia-2026-r) · [Backlog](m2/m2-backlog.md)

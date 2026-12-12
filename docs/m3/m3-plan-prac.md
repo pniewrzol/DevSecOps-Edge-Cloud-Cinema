@@ -23,11 +23,11 @@
 | Kamil Kaplyta — DevOps | Realizuje KINO-05. Przygotował Dockerfile, Compose, PostgreSQL i workflow. Potwierdza automatyczne wdrożenie na obie VM. | Pokazuje przebieg CI, działające `/health` i ten sam digest obrazu na obu VM. |
 | Kajetan Loska — bezpieczeństwo | Realizuje KINO-06. Sprawdza Bandit, skany Trivy i SBOM w połączonym workflow oraz prowadzi próbę kontrolowanej blokady. Z Kamilem ustawia uprawnienia potoku i obsługę sekretów. Z Patrykiem sprawdza reguły dostępu między sieciami. | Krytyczny wynik lub błąd skanera blokuje publikację i wdrożenie. W logu widać powód. |
 | Michał Krupa — aplikacja i testy | Zakończył KINO-04. Wspiera integrację i powtarza testy aplikacji po jej wdrożeniu na obie VM. | Pokazuje rezerwację z kodem, tylko jeden zapis po dwóch równoczesnych próbach zajęcia fotela oraz zachowanie kiosku po odłączeniu. |
-| Bartek Klosa — metryki i logi | Uzgadnia z Michałem metryki dostępności, czasu odpowiedzi i błędów. Z Kamilem wiąże logi CI, Edge i Cloud z identyfikatorem wydania. Sprawdza odczyt metryk kiosku z Cloud przez WireGuard. | Pokazuje metryki obu aplikacji i zdarzenia powiązane z jednym wydaniem. Dashboard, alerty i ocena AI przypadają na M4. |
+| Bartek Klosa — metryki i logi | Uzgadnia z Michałem metryki dostępności, czasu odpowiedzi i błędów. Z Kamilem wiąże logi CI, Edge i Cloud z identyfikatorem wydania. Przygotowuje format pomiarów i logów do M4. | Pokazuje, jak powiązać log z wydaniem. Odczyt metryk, dashboard, alert i ocena AI są w [M4](../m4/m4-monitoring-i-ai.md). |
 
 ## Pokaz 11 grudnia
 
-Pokazujemy działającą rezerwację, konflikt o fotel, zachowanie kiosku przy utracie tunelu i dwa przebiegi GitHub Actions. Favicon i wygląd komunikatów są poprawkami interfejsu do kolejnego wydania. Monitoring i AI są zakresem M4.
+Pokazujemy działającą rezerwację, konflikt o fotel, zachowanie kiosku przy utracie tunelu i dwa przebiegi GitHub Actions. Favicon i poprawione komunikaty weszły w kolejnym wydaniu. Monitoring i AI opisaliśmy w [instrukcji M4](../m4/m4-monitoring-i-ai.md).
 
 ## Kryteria odbioru
 

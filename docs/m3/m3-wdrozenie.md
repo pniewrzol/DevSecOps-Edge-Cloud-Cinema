@@ -7,7 +7,7 @@ Pierwsze demo z 7 grudnia wdrożono ręcznie. 8 grudnia GitHub Actions automatyc
 
 ## Ustawienia na VM
 
-Na obu Debianach potrzebne są Docker Engine, Compose v2 z `up --wait`, `flock`
+Na obu Debianach potrzebne są Docker Engine, `docker compose` z obsługą `up --wait`, `flock`
 i konto wdrożeniowe dostępne przez SSH. Konto musi obsługiwać Dockera i zapisywać
 pliki w `/opt/cinema`. Na każdej VM utwórz tam plik `.env` z prawami `0600`.
 Jeśli pakiet GHCR jest prywatny, zaloguj konto wdrożeniowe do rejestru z
@@ -18,23 +18,26 @@ uprawnieniem do pobrania obrazu.
 | Cloud | `POSTGRES_PASSWORD` z `openssl rand -hex 32`. Ustaw `CINEMA_CADDY_BIND` na adres Cloud osiągalny z Caddy, a `CINEMA_WIREGUARD_BIND` na adres Cloud w tunelu. Adresy muszą być różne. |
 | Edge | Ustaw `CINEMA_CLOUD_URL=http://<adres-Cloud-w-WireGuard>:5000` i `CINEMA_EDGE_BIND` na adres Edge osiągalny z Caddy. |
 
+Gdy uruchamiasz monitoring M4, ustaw też wspólny `METRICS_TOKEN` w `.env` obu VM.
+Na Edge ustaw `CINEMA_EDGE_WIREGUARD_BIND` na adres Edge w tunelu, żeby
+Prometheus z Cloud mógł pobierać metryki kiosku na TCP 5001. [Monitoring i konfiguracja tokenu](../m4/m4-monitoring-i-ai.md)
+
 Domyślnie Compose publikuje porty tylko na pętli zwrotnej. PostgreSQL jest dostępny
 dla aplikacji wewnątrz sieci Compose na Cloud. Wolumen `postgres-data` zachowuje
 rezerwacje, a `edge-cache` zachowuje repertuar po odtworzeniu kontenera. Zmiana
 `POSTGRES_PASSWORD` w pliku po inicjalizacji bazy wymaga również zmiany hasła
 użytkownika w PostgreSQL.
 
-Pierwsze uruchomienie tworzy bazę w nowym wolumenie. Jeśli trzeba zachować
-rezerwacje z istniejącego demo, przygotuj ich eksport i uzgodnij import przed
-przełączeniem. Skoordynuj zatrzymanie starego Gunicorna, żeby zwolnić port 5000
-na Cloud. Kiosk na Edge używa portu 5001. Po jego sprawdzeniu przełącz trasę
-Caddy do kiosku na Edge na porcie 5001. Strona i API pozostają na Cloud na porcie 5000. [Schemat infrastruktury](m3-infrastruktura.md#jak-biegnie-ruch)
+Pierwsze uruchomienie z pustym wolumenem tworzy nową bazę. Jeśli odtwarzasz
+środowisko, w którym mają zostać wcześniejsze rezerwacje, przygotuj kopię bazy
+do importu. Na działających VM zachowaj istniejące wolumeny. Caddy kieruje już
+ruch strony i API na Cloud (5000), a ruch kiosku na Edge (5001). [Schemat infrastruktury](m3-infrastruktura.md#jak-biegnie-ruch)
 
 ## Ręczne wdrożenie awaryjne
 
 7 grudnia pierwsze demo uruchomiono ręcznie z obrazu z przebiegu #5. Przy ponownym wdrożeniu wybierz sprawdzone wydanie i skopiuj pełny adres obrazu wraz z digestem widoczny w podsumowaniu zadania `publish`. Użyj tego samego adresu na obu VM. [Przebieg pierwszego wydania #5](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/47821778926)
 
-Skopiuj `deploy/compose.cloud.yaml` na Cloud i `deploy/compose.edge.yaml` na Edge do `/opt/cinema`. Użyj plików z wersji odpowiadającej wybranemu wydaniu. W terminalu danej VM ustaw `ROLE=cloud` albo `ROLE=edge`. Poniższe polecenia sprawdzają ustawienia i pobierają obrazy przed zatrzymaniem starej usługi.
+Skopiuj `deploy/compose.cloud.yaml` na Cloud i `deploy/compose.edge.yaml` na Edge do `/opt/cinema`. Użyj plików z wersji odpowiadającej wybranemu wydaniu. W terminalu danej VM ustaw `ROLE=cloud` albo `ROLE=edge`. Poniższe polecenia sprawdzają ustawienia i pobierają obrazy przed uruchomieniem kontenerów.
 
 ```bash
 cd /opt/cinema
@@ -45,10 +48,15 @@ docker compose --env-file .env -f "compose.$ROLE.yaml" config --quiet &&
 docker compose --env-file .env -f "compose.$ROLE.yaml" pull
 ```
 
-1. Na Cloud zwolnij port 5000, jeśli nadal korzysta z niego poprzednia usługa Gunicorn. Na pierwszym uruchomieniu PostgreSQL sprawdź, czy potrzebny jest import dotychczasowych rezerwacji.
-2. W tym samym terminalu uruchom `docker compose --env-file .env -f "compose.$ROLE.yaml" up -d --wait --wait-timeout 120`. Zacznij od Cloud i sprawdź `/health`. Następnie uruchom Edge i sprawdź `/health` oraz `/api/repertoire`. Wynik `online: true` potwierdza, że kiosk odczytuje dane z Cloud.
-3. Po sprawdzeniu kiosku przełącz upstream Caddy na Edge. Przez publiczną trasę sprawdź logowanie i wykonaj próbną rezerwację. Poprzednią trasę oraz proces kiosku na Cloud wyłącz po udanej próbie.
-4. Porównaj uruchomiony obraz na obu VM poleceniem `docker ps --filter label=com.docker.compose.service=app --format '{{.Names}} {{.Image}}'`. Oczekiwany jest ten sam digest obrazu aplikacji.
+1. W tym samym terminalu uruchom `docker compose --env-file .env -f "compose.$ROLE.yaml" up -d --wait --wait-timeout 120`. Zacznij od Cloud i sprawdź `/health`. Następnie uruchom Edge i sprawdź `/health` oraz `/api/repertoire`. Wynik `online: true` potwierdza, że kiosk odczytuje dane z Cloud.
+2. Przez istniejące publiczne trasy sprawdź logowanie i wykonaj próbną rezerwację. Przy odtwarzaniu środowiska od zera użyj tras ze schematu infrastruktury.
+3. Porównaj uruchomiony obraz na obu VM poleceniem `docker ps --filter label=com.docker.compose.service=app --format '{{.Names}} {{.Image}}'`. Oczekiwany jest ten sam digest obrazu aplikacji.
+
+### Historia pierwszego przełączenia
+
+Przy migracji z pierwszego dema wyłączono procesy Gunicorn i przełączono trasę
+kiosku w Caddy z Cloud na Edge. Dziś te informacje pomagają rozpoznać starą
+konfigurację, na przykład gdy Gunicorn zajmuje port 5000. [Stan infrastruktury](m3-infrastruktura.md#co-działa-na-proxmoxie)
 
 ## Ustawienia GitHub Actions
 
@@ -75,7 +83,7 @@ próbie.
 
 ## Sprawdzenie wydania
 
-- Porównaj digest aplikacji oraz wyniki `/health` dla Cloud i Edge.
+- Porównaj digest aplikacji i wyniki `/health` na obu VM. `/health` kiosku potwierdza, że proces działa. Połączenie z API Cloud potwierdza `online: true` w `/api/repertoire` kiosku.
 - Powtórz z WWW i kiosku rezerwację tego samego wolnego fotela. Obie strony
   korzystają z Cloud i tylko jedna próba powinna dostać kod.
 - Po zapisaniu repertuaru w kiosku zatrzymaj na Edge usługę WireGuard z konsoli VM. Zachowaj plik konfiguracji tunelu. Kiosk ma pokazać cache

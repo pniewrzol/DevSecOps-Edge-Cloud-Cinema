@@ -28,13 +28,13 @@ Jeśli tunel przestanie działać, kiosk pokaże zapisany repertuar i informacj�
 
 Po udanych kontrolach paczka trafia do rejestru GitHuba (GHCR). Obie maszyny dostają tę samą, dokładnie wskazaną wersję obrazu. Krytyczna luka lub błąd skanowania zatrzymuje publikację. Jeśli już wdrożona wersja okaże się niesprawna, plan przewiduje przywrócenie poprzedniej działającej wersji. To nazywamy rollbackiem.
 
-W repozytorium jest już [próba bramki wydania](m2/m2-dowod-wykonalnosci.md). Skrypt w Pythonie dostaje przykładowy wynik skanu i pokazuje decyzję „przepuść” albo „zatrzymaj”. Docelowa kontrola w M3 będzie korzystać z rzeczywistego skanu Trivy.
+Potok wydania używa Trivy do skanowania zależności i obrazu aplikacji. W przebiegu #6 wywołaliśmy kontrolowany błąd skanera. GitHub Actions pominął publikację i wdrożenie. W repozytorium zachowaliśmy też próbę bramki z M2, w której prosty skrypt oceniał przykładowy raport. [Próba #6](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/47924472268) · [Próba z M2](m2/m2-dowod-wykonalnosci.md)
 
 ## Jak zauważymy awarię lub spowolnienie
 
-Na Cloud **Prometheus** będzie zbierał pomiary z obu komputerów, a **Grafana** pokaże je na wykresach. Będzie można zobaczyć, czy kiosk odpowiada, ile czasu trwa odpowiedź i jak często aplikacja zwraca błędy. Utrata połączenia z kioskiem wywoła prosty alert dostępności.
+Na Cloud **Prometheus** zbiera pomiary z obu maszyn, a **Grafana** pokazuje dostępność, czas odpowiedzi i odsetek błędów. Po przerwaniu tunelu WireGuard Prometheus wykrywa brak metryk z kiosku i uruchamia alert.
 
-Lokalny model **Isolation Forest** dostanie przykłady normalnej pracy. Później zaznaczy nietypowe okresy, na przykład gdy system po aktualizacji nadal odpowiada, ale robi to wolniej i częściej zgłasza błędy. Na tych samych próbach porównamy go z prostą regułą, która alarmuje po przekroczeniu ustalonych progów. Sprawdzimy, ile rzeczywistych problemów wykryła każda metoda i ile razy alarmowała bez powodu. Opcjonalnie **OpenRouter** może ułożyć krótki opis alertu z samych zbiorczych pomiarów. Wykrywanie będzie działać lokalnie na Cloud.
+Lokalny model **Isolation Forest** wykrywa nietypowe połączenia opóźnień, błędów i natężenia ruchu. Porównaliśmy go z prostą regułą progową na przygotowanych danych testowych. Na Cloud sprawdziliśmy też, że kolejne oceny są wykonywane w trakcie pracy systemu. [Wyniki M4](m4/m4-monitoring-i-ai.md)
 
 ## Kto co robi i co pokażemy
 
@@ -46,4 +46,4 @@ Lokalny model **Isolation Forest** dostanie przykłady normalnej pracy. Późnie
 | **Michał Krupa** | Buduje aplikację rezerwacji i testuje m.in. wybór tego samego fotela oraz zachowanie kiosku po utracie połączenia. |
 | **Bartek Klosa** | Przygotowuje pomiary i zapisy z systemu, a później panel, alerty i ocenę modelu. |
 
-Na odbiorze **M3** pokażemy udane wdrożenie, rezerwację tego samego fotela z dwóch ekranów, zachowanie kiosku po przerwaniu tunelu i wydanie zatrzymane przez skan. Na **M4** zaplanowaliśmy monitoring i porównanie modelu z prostą regułą. Strona i baza działają na VM Cloud, a kiosk na VM Edge. Na koniec M3 GitHub Actions wdrożył ten sam sprawdzony obraz na obie maszyny. [Plan M3](m3/m3-plan-prac.md) · [Architektura i monitoring](m2/m2-architektura.md) · [Zadania kolejnych etapów](m2/m2-backlog.md)
+W **M3** sprawdziliśmy rezerwację, konflikt o fotel, pracę kiosku bez tunelu, automatyczne wdrożenie i blokadę wydania przez skan. W **M4** potwierdziliśmy alert po odłączeniu tunelu, jego ustąpienie po powrocie połączenia i kolejne oceny modelu na Cloud. W **M5** przygotujemy próbę cofnięcia wadliwego wdrożenia. [Plan M3](m3/m3-plan-prac.md) · [Wyniki M4](m4/m4-monitoring-i-ai.md) · [Zadania kolejnych etapów](m2/m2-backlog.md)
