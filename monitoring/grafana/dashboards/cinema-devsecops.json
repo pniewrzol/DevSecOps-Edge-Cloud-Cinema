@@ -9,7 +9,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "10s",
   "editable": false,
   "time": {
@@ -251,7 +251,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "cinema_ai_anomaly_detected"
+          "expr": "max(cinema_ai_anomaly_detected{job=\"cinema-ai\"})"
         }
       ],
       "fieldConfig": {
@@ -567,11 +567,14 @@
         {
           "refId": "A",
           "legendFormat": "{{target_role}}",
-          "expr": "cinema_ai_node_anomaly_score"
+          "expr": "max by (target_role) (cinema_ai_node_anomaly_score{job=\"cinema-ai\"})"
         }
       ],
       "fieldConfig": {
-        "defaults": {},
+        "defaults": {
+          "min": 0,
+          "max": 1
+        },
         "overrides": []
       }
     }
