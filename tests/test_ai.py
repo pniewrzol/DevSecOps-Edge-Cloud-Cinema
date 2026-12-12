@@ -5,6 +5,7 @@ import unittest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -98,6 +99,35 @@ class AIAnomalyDetectionTest(unittest.TestCase):
             self.assertIn('cinema_ai_node_anomaly_detected{target_role="edge"} 1', body)
             self.assertIn('cinema_ai_baseline_alert{target_role="edge"} 0', body)
             self.assertIn("cinema_ai_metrics_auth_failures_total 2", body)
+
+    def test_grafana_summary_uses_configured_model_and_survives_normal_window(self):
+        model = IsolationForest.load_json(Path("ai/artifacts/isolation_forest_model.json"))
+        settings = {"OPENROUTER_API_KEY": "test-key", "OPENROUTER_MODEL": "provider/test-model"}
+        with patch.dict("os.environ", settings), patch("ai.exporter.urlopen") as post:
+            response = {"choices": [{"message": {"content": 'Wysokie opóźnienie. "Sprawdź API".'}}]}
+            post.return_value.__enter__.return_value.read.return_value = json.dumps(response).encode()
+            state = AIState(model)
+            for _ in range(2):
+                state.evaluate_window("edge", 425.0, 0.036, 44.0, release_id="42-1")
+            state.evaluate_window("edge", 115.0, 0.002, 42.0, release_id="42-1")
+
+        post.assert_called_once()
+        self.assertEqual(json.loads(post.call_args.args[0].data)["model"], "provider/test-model")
+        metrics = state.render_prometheus()
+        summaries = [line for line in metrics.splitlines() if line.startswith("cinema_ai_latest_summary_timestamp_seconds{")]
+        self.assertEqual(len(summaries), 1)
+        self.assertIn('target_role="edge",model="provider/test-model"', summaries[0])
+        self.assertIn('summary=' + json.dumps(response["choices"][0]["message"]["content"], ensure_ascii=False), summaries[0])
+        self.assertIn("cinema_ai_anomaly_detected 0", metrics)
+
+    def test_default_openrouter_model_requests_short_non_reasoning_summary(self):
+        with patch("ai.exporter.urlopen") as post:
+            post.return_value.__enter__.return_value.read.return_value = b'{"choices":[{"message":{"content":"Opis"}}]}'
+            summary = optional_openrouter_summary("edge", "42-1", 420.0, 0.035, 44.0, 0.72, api_key="test-key")
+        body = json.loads(post.call_args.args[0].data)
+        self.assertEqual(body["model"], "deepseek/deepseek-v4-flash")
+        self.assertEqual(body["reasoning"], {"enabled": False})
+        self.assertEqual(summary, "Opis")
 
     def test_openrouter_disabled_without_api_key(self):
         result = optional_openrouter_summary(

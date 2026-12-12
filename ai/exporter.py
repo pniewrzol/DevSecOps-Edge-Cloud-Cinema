@@ -31,6 +31,8 @@ from ai.isolation_forest import IsolationForest
 
 SAFE_LABEL_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 ALLOWED_OPENROUTER_HOST = "openrouter.ai"
+DEFAULT_OPENROUTER_MODEL = "deepseek/deepseek-v4-flash"
+OPENROUTER_SUMMARY_INTERVAL_SECONDS = 15 * 60
 
 logger = logging.getLogger("cinema.ai")
 if not logger.handlers:
@@ -63,7 +65,7 @@ def optional_openrouter_summary(
     request_count: float,
     score: float,
     api_key: str | None = None,
-    model_name: str = "openai/gpt-4o-mini",
+    model_name: str = DEFAULT_OPENROUTER_MODEL,
     timeout: float = 4.0,
 ) -> str | None:
     """Optional alert summary via OpenRouter using ONLY aggregated metrics (no PII/secrets).
@@ -85,14 +87,16 @@ def optional_openrouter_summary(
         f"p95={p95_ms:.1f}ms, 5xx={error_rate_5xx * 100:.2f}%, "
         f"żądania={request_count:.0f}/min, anomaly_score={score:.3f}."
     )
-    body = json.dumps({
+    payload: dict[str, Any] = {
         "model": model_name,
         "max_tokens": 120,
         "messages": [{"role": "user", "content": prompt}],
-    }).encode("utf-8")
+    }
+    if model_name == DEFAULT_OPENROUTER_MODEL:
+        payload["reasoning"] = {"enabled": False}
     req = Request(
         endpoint,
-        data=body,
+        data=json.dumps(payload).encode("utf-8"),
         headers={
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
@@ -102,7 +106,11 @@ def optional_openrouter_summary(
     try:
         with urlopen(req, timeout=timeout) as resp:  # nosec B310 - fixed HTTPS allowlisted URL
             data = json.loads(resp.read().decode("utf-8"))
-        return str(data["choices"][0]["message"]["content"]).strip()[:400]
+        content = data["choices"][0]["message"]["content"]
+        if isinstance(content, str):
+            plain_text = " ".join(content.split())
+            return "".join(char for char in plain_text if char.isprintable())[:400] or None
+        return None
     except (URLError, HTTPError, TimeoutError, KeyError, IndexError, ValueError, OSError):
         _emit_log(logging.WARNING, "openrouter_unavailable", role=_safe_label(role))
         return None
@@ -129,6 +137,9 @@ class AIState:
             "cloud": self._default_role_state(),
             "edge": self._default_role_state(),
         }
+        self.openrouter_model = os.getenv("OPENROUTER_MODEL", "").strip() or DEFAULT_OPENROUTER_MODEL
+        self._last_summary_attempt: dict[str, float] = {}
+        self._latest_summaries: dict[str, tuple[str, float]] = {}
         self.auth_failures = 0
         self.last_evaluated_ts = 0.0
 
@@ -164,14 +175,16 @@ class AIState:
 
         summary = None
         if anomaly == 1:
-            summary = optional_openrouter_summary(
-                role=safe_role,
-                release_id=release_id or "local",
-                p95_ms=p95_ms,
-                error_rate_5xx=error_rate_5xx,
-                request_count=request_count,
-                score=score,
-            )
+            if self._can_request_summary(safe_role):
+                summary = optional_openrouter_summary(
+                    role=safe_role,
+                    release_id=release_id or "local",
+                    p95_ms=p95_ms,
+                    error_rate_5xx=error_rate_5xx,
+                    request_count=request_count,
+                    score=score,
+                    model_name=self.openrouter_model,
+                )
             _emit_log(
                 logging.WARNING,
                 "ai_anomaly_detected",
@@ -196,7 +209,20 @@ class AIState:
         with self._lock:
             self.roles[safe_role] = state
             self.last_evaluated_ts = time.time()
+            if summary:
+                self._latest_summaries[safe_role] = (summary, self.last_evaluated_ts)
         return state
+
+    def _can_request_summary(self, role: str) -> bool:
+        if role not in ("cloud", "edge") or not os.getenv("OPENROUTER_API_KEY", "").strip():
+            return False
+        now = time.monotonic()
+        with self._lock:
+            last_attempt = self._last_summary_attempt.get(role)
+            if last_attempt is not None and now - last_attempt < OPENROUTER_SUMMARY_INTERVAL_SECONDS:
+                return False
+            self._last_summary_attempt[role] = now
+            return True
 
     def record_auth_failure(self) -> None:
         with self._lock:
@@ -208,6 +234,7 @@ class AIState:
             auth_failures = self.auth_failures
             threshold = self.model.threshold
             last_ts = self.last_evaluated_ts
+            summaries = self._latest_summaries.copy()
 
         overall_anomaly = 1 if any(r["anomaly"] == 1 for r in roles_snapshot.values()) else 0
         overall_score = max((r["score"] for r in roles_snapshot.values()), default=0.0)
@@ -250,6 +277,18 @@ class AIState:
             "# TYPE cinema_ai_metrics_auth_failures_total counter",
             f"cinema_ai_metrics_auth_failures_total {auth_failures}",
         ])
+        if summaries:
+            lines.extend([
+                "# HELP cinema_ai_latest_summary_timestamp_seconds Time of the last generated summary per node.",
+                "# TYPE cinema_ai_latest_summary_timestamp_seconds gauge",
+            ])
+            model_label = json.dumps(self.openrouter_model, ensure_ascii=False)
+            for role, (summary, timestamp) in sorted(summaries.items()):
+                summary_label = json.dumps(summary, ensure_ascii=False)
+                lines.append(
+                    f'cinema_ai_latest_summary_timestamp_seconds{{target_role="{role}",'
+                    f'model={model_label},summary={summary_label}}} {timestamp:.3f}'
+                )
         return "\n".join(lines) + "\n"
 
 

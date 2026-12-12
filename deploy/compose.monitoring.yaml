@@ -64,6 +64,7 @@ services:
       AI_MODEL_PATH: "/app/ai/artifacts/isolation_forest_model.json"
       AI_POLL_INTERVAL_SECONDS: "15"
       OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:-}"
+      OPENROUTER_MODEL: "${OPENROUTER_MODEL:-deepseek/deepseek-v4-flash}"
     volumes:
       - ${METRICS_TOKEN_FILE:-../monitoring/secrets/metrics_token}:/run/secrets/metrics_token:ro
     tmpfs:

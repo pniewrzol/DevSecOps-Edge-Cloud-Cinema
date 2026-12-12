@@ -54,7 +54,13 @@ docker compose --env-file monitoring/monitoring.env \
   -f deploy/compose.monitoring.yaml up -d --build --wait --remove-orphans
 ```
 
-Domyślnie port eksportera `9108` można sprawdzić lokalnie na Cloud. Po aktualizacji sprawdź `/health` eksportera i trzy cele Prometheusa. OpenRouter jest opcjonalny. Jeśli włączysz go przez `OPENROUTER_API_KEY` w lokalnej konfiguracji monitoringu, eksporter może wysłać do niego zbiorcze metryki, żeby uzyskać opis anomalii.
+Domyślnie port eksportera `9108` można sprawdzić lokalnie na Cloud. Po aktualizacji sprawdź `/health` eksportera i trzy cele Prometheusa.
+
+## Opisy anomalii w Grafanie
+
+W lokalnym `monitoring/monitoring.env` na Cloud ustaw `OPENROUTER_API_KEY`. Zmienna `OPENROUTER_MODEL` wybiera model opisujący anomalię. Bez tej zmiennej eksporter używa `deepseek/deepseek-v4-flash`. Dla innego modelu skopiuj jego identyfikator z katalogu OpenRouter i odtwórz usługę `ai-exporter`. Ustawienie modelu dotyczy opisu. Anomalie zawsze wykrywa lokalny Isolation Forest. [Katalog modeli](https://openrouter.ai/models)
+
+Panel **Ostatnie opisy anomalii (OpenRouter)** pokazuje węzeł, model, czas i ostatni uzyskany opis. Nowy opis zastępuje poprzedni opis danego węzła. Stan jest odbudowywany po restarcie eksportera przy kolejnej anomalii. Eksporter próbuje pobrać opis najwyżej raz na 15 minut dla każdego węzła. Przy pustej tabeli sprawdź, czy wykryto anomalię i czy logi eksportera zawierają `openrouter_unavailable`.
 
 ## Ocena modelu
 
