@@ -28,7 +28,7 @@ Jeśli tunel przestanie działać, kiosk pokaże zapisany repertuar i informacj�
 
 Po udanych kontrolach paczka trafia do rejestru GitHuba (GHCR). Obie maszyny dostają tę samą, dokładnie wskazaną wersję obrazu. Krytyczna luka lub błąd skanowania zatrzymuje publikację. Jeśli już wdrożona wersja okaże się niesprawna, plan przewiduje przywrócenie poprzedniej działającej wersji. To nazywamy rollbackiem.
 
-W repozytorium jest już [próba bramki wydania](m2/m2-dowod-wykonalnosci.md). Skrypt w Pythonie dostaje przykładowy wynik skanu i pokazuje decyzję „przepuść” albo „zatrzymaj”. Docelowa kontrola w M3 będzie korzystać z rzeczywistego skanu Trivy.
+Potok wydania używa Trivy do skanowania zależności i obrazu aplikacji. W przebiegu #6 wywołaliśmy kontrolowany błąd skanera. GitHub Actions pominął publikację i wdrożenie. W repozytorium zachowaliśmy też próbę bramki z M2, w której prosty skrypt oceniał przykładowy raport. [Próba #6](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/47924472268) · [Próba z M2](m2/m2-dowod-wykonalnosci.md)
 
 ## Jak zauważymy awarię lub spowolnienie
 
