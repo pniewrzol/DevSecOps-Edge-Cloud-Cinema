@@ -2,7 +2,7 @@
 
 Two safe laboratory modes:
 1. Standalone (default): runs ephemeral local Cloud, Edge, and AI Exporter instances with synthetic
-   traffic and verifies all M4 acceptance criteria end-to-end without requiring external infrastructure.
+   traffic and demonstrates application metrics, kiosk offline behavior, and anomaly scoring.
 2. Live targets (--cloud-url / --edge-url / --ai-url): verifies /metrics 401 denial and authenticated
    telemetry collection against running lab VMs (reads METRICS_TOKEN only from environment variable,
    never from CLI arguments, to avoid leaking secrets in process lists or shell history).
@@ -78,7 +78,6 @@ def run_ai_demo_scenarios(model_path: Path = MODEL_DEFAULT_PATH) -> dict[str, An
     """Demonstrate normal window, subtle sub-threshold regression, and severe degradation."""
     model = load_or_train_model(model_path)
     state = AIState(model)
-    state.update_ci_release("demo-m4-1", "1" * 40, True)
 
     normal_res = state.evaluate_window(
         role="cloud", p95_ms=115.0, error_rate_5xx=0.002, request_count=42.0, release_id="demo-m4-1"
@@ -111,7 +110,7 @@ def run_ai_demo_scenarios(model_path: Path = MODEL_DEFAULT_PATH) -> dict[str, An
             "wrong_token_status": probe["wrong_token_status"],
             "valid_token_status": probe["valid_token_status"],
             "anomaly_metric_exposed": "cinema_ai_anomaly_detected 1" in probe["body"],
-            "ci_release_metric_exposed": 'cinema_ci_last_release_success{release="demo-m4-1"' in probe["body"],
+            "model_metric_exposed": 'cinema_ai_model_info{algorithm="isolation_forest",' in probe["body"],
         },
     }
 

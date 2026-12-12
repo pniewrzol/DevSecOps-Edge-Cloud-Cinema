@@ -35,7 +35,7 @@ class DemoM4Test(unittest.TestCase):
         self.assertEqual(sec["wrong_token_status"], 401)
         self.assertEqual(sec["valid_token_status"], 200)
         self.assertTrue(sec["anomaly_metric_exposed"])
-        self.assertTrue(sec["ci_release_metric_exposed"])
+        self.assertTrue(sec["model_metric_exposed"])
 
     def test_app_standalone_demo_verifies_cloud_edge_and_outage(self):
         result = run_app_standalone_demo()

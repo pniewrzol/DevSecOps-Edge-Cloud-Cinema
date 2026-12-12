@@ -1,5 +1,9 @@
 name: cinema-monitoring
 
+x-local-no-proxy: &local-no-proxy
+  NO_PROXY: localhost,127.0.0.1,prometheus,ai-exporter
+  no_proxy: localhost,127.0.0.1,prometheus,ai-exporter
+
 services:
   prometheus:
     image: prom/prometheus:v2.55.1
@@ -11,6 +15,7 @@ services:
       - no-new-privileges:true
     pids_limit: 128
     mem_limit: 512m
+    environment: *local-no-proxy
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
@@ -32,7 +37,7 @@ services:
     networks:
       - monitoring-net
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:9090/-/ready"]
+      test: ["CMD", "wget", "-Y", "off", "--spider", "-q", "http://127.0.0.1:9090/-/ready"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -51,6 +56,7 @@ services:
     pids_limit: 64
     mem_limit: 256m
     environment:
+      <<: *local-no-proxy
       AI_EXPORTER_BIND: "0.0.0.0"
       AI_EXPORTER_PORT: "9108"
       PROMETHEUS_URL: "http://prometheus:9090"
@@ -87,6 +93,7 @@ services:
     pids_limit: 128
     mem_limit: 512m
     environment:
+      <<: *local-no-proxy
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-cinema_admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD}
       GF_SECURITY_DISABLE_GRAVATAR: "true"
@@ -119,7 +126,7 @@ services:
     networks:
       - monitoring-net
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:3000/api/health"]
+      test: ["CMD", "wget", "-Y", "off", "--spider", "-q", "http://127.0.0.1:3000/api/health"]
       interval: 10s
       timeout: 5s
       retries: 12
