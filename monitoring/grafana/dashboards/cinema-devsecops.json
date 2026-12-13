@@ -49,21 +49,21 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "up{job=\"cinema-cloud\"} or vector(0)",
+          "expr": "max(up{job=\"cinema-cloud\"}) or vector(0)",
           "legendFormat": "cloud_up",
           "instant": true,
           "range": false
         },
         {
           "refId": "B",
-          "expr": "cinema_edge_cloud_online{job=\"cinema-edge\"} or vector(0)",
+          "expr": "max(cinema_edge_cloud_online{job=\"cinema-edge\"}) or vector(0)",
           "legendFormat": "edge_online",
           "instant": true,
           "range": false
         },
         {
           "refId": "C",
-          "expr": "up{job=\"cinema-edge\"} or vector(0)",
+          "expr": "max(up{job=\"cinema-edge\"}) or vector(0)",
           "legendFormat": "edge_up",
           "instant": true,
           "range": false
@@ -77,7 +77,7 @@
         },
         {
           "refId": "E",
-          "expr": "up{job=\"prometheus\"} or vector(0)",
+          "expr": "max(up{job=\"prometheus\"}) or vector(0)",
           "legendFormat": "prom_up",
           "instant": true,
           "range": false
