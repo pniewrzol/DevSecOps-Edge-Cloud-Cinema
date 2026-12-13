@@ -37,6 +37,8 @@ W Prometheusie sprawdź cele `cinema-cloud`, `cinema-edge` i `cinema-ai`. Na Gra
 
 Na laptopie uruchom `ssh -N -L 3000:127.0.0.1:3000 user@ADRES_CLOUD`. Podstaw adres SSH swojej VM Cloud i zostaw terminal otwarty. Otwórz `http://localhost:3000`. Domyślny login to `cinema_admin`, a hasło ustawiliśmy jako `GRAFANA_ADMIN_PASSWORD` w lokalnym pliku monitoringu. Wybierz dashboard „Cinema DevSecOps”.
 
+Na mapie topologii status połączenia kiosku z API Cloud ma trzy stany. **ONLINE** oznacza, że kiosk zgłosił działające połączenie. **OFFLINE** oznacza, że Prometheus czyta metryki kiosku, ale kiosk zgłasza brak dostępu do API. **BRAK ODCZYTU** pojawia się, gdy Prometheus nie ma aktualnego odczytu tej metryki, np. po przerwaniu tunelu WireGuard.
+
 ## Powtórzenie dema M4
 
 Z katalogu repozytorium, po zainstalowaniu zależności z `requirements.txt`, uruchom:

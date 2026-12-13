@@ -10,7 +10,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 5,
+  "version": 6,
   "refresh": "10s",
   "editable": false,
   "graphTooltip": 1,
@@ -49,21 +49,21 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "up{job=\"cinema-cloud\"} or vector(0)",
+          "expr": "max(up{job=\"cinema-cloud\"}) or vector(0)",
           "legendFormat": "cloud_up",
           "instant": true,
           "range": false
         },
         {
           "refId": "B",
-          "expr": "cinema_edge_cloud_online{job=\"cinema-edge\"} or vector(0)",
+          "expr": "max(cinema_edge_cloud_online{job=\"cinema-edge\"} and on (job, instance) (up{job=\"cinema-edge\"} == 1)) or vector(-1)",
           "legendFormat": "edge_online",
           "instant": true,
           "range": false
         },
         {
           "refId": "C",
-          "expr": "up{job=\"cinema-edge\"} or vector(0)",
+          "expr": "max(up{job=\"cinema-edge\"}) or vector(0)",
           "legendFormat": "edge_up",
           "instant": true,
           "range": false
@@ -77,7 +77,7 @@
         },
         {
           "refId": "E",
-          "expr": "up{job=\"prometheus\"} or vector(0)",
+          "expr": "max(up{job=\"prometheus\"}) or vector(0)",
           "legendFormat": "prom_up",
           "instant": true,
           "range": false
@@ -1440,6 +1440,10 @@
                   {
                     "type": "value",
                     "options": {
+                      "-1": {
+                        "text": "BRAK ODCZYTU",
+                        "color": "semi-dark-gray"
+                      },
                       "0": {
                         "text": "OFFLINE",
                         "color": "semi-dark-orange"
@@ -1458,8 +1462,12 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "semi-dark-orange",
+                      "color": "semi-dark-gray",
                       "value": null
+                    },
+                    {
+                      "color": "semi-dark-orange",
+                      "value": 0
                     },
                     {
                       "color": "semi-dark-green",
