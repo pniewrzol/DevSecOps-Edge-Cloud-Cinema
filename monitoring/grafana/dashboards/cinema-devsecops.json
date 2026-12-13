@@ -10,7 +10,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 4,
+  "version": 5,
   "refresh": "10s",
   "editable": false,
   "graphTooltip": 1,
@@ -35,7 +35,7 @@
       "id": 2,
       "type": "canvas",
       "title": "",
-      "transparent": false,
+      "transparent": true,
       "datasource": {
         "type": "prometheus",
         "uid": "cinema-prometheus"
@@ -49,21 +49,21 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max(up{job=\"cinema-cloud\"}) or vector(0)",
+          "expr": "up{job=\"cinema-cloud\"} or vector(0)",
           "legendFormat": "cloud_up",
           "instant": true,
           "range": false
         },
         {
           "refId": "B",
-          "expr": "max(cinema_edge_cloud_online{job=\"cinema-edge\"}) or vector(0)",
+          "expr": "cinema_edge_cloud_online{job=\"cinema-edge\"} or vector(0)",
           "legendFormat": "edge_online",
           "instant": true,
           "range": false
         },
         {
           "refId": "C",
-          "expr": "max(up{job=\"cinema-edge\"}) or vector(0)",
+          "expr": "up{job=\"cinema-edge\"} or vector(0)",
           "legendFormat": "edge_up",
           "instant": true,
           "range": false
@@ -77,7 +77,7 @@
         },
         {
           "refId": "E",
-          "expr": "max(up{job=\"prometheus\"}) or vector(0)",
+          "expr": "up{job=\"prometheus\"} or vector(0)",
           "legendFormat": "prom_up",
           "instant": true,
           "range": false
@@ -91,7 +91,7 @@
         },
         {
           "refId": "G",
-          "expr": "1000 * histogram_quantile(0.95, sum by (le) (rate(cinema_http_request_duration_seconds_bucket{role=\"edge\"}[2m])))",
+          "expr": "1000 * histogram_quantile(0.95, sum by (le) (rate(cinema_http_request_duration_seconds_bucket{role=\"edge\"}[2m]))) >= 0",
           "legendFormat": "edge_p95_ms",
           "instant": true,
           "range": false
@@ -122,21 +122,22 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 18,
-                "top": 44,
-                "width": 265,
-                "height": 112
+                "left": 110,
+                "top": 42,
+                "width": 284,
+                "height": 108
               },
               "background": {
                 "color": {
-                  "fixed": "#111a2c"
+                  "fixed": "#0c1d24"
                 }
               },
               "border": {
                 "width": 2,
                 "color": {
-                  "fixed": "#2563eb"
-                }
+                  "fixed": "#14b8a6"
+                },
+                "radius": 12
               },
               "config": {
                 "align": "center",
@@ -160,32 +161,36 @@
                     "x": -1,
                     "y": 0
                   },
-                  "targetName": "wg-card",
+                  "targetName": "wg-status-bar",
+                  "path": "straight",
                   "color": {
-                    "field": "edge_online",
-                    "fixed": "#3fb950"
+                    "fixed": "#22c55e",
+                    "field": "edge_online"
                   },
                   "size": {
-                    "fixed": 2.5
+                    "fixed": 2.5,
+                    "min": 1,
+                    "max": 10
                   },
                   "direction": {
-                    "fixed": "both"
+                    "mode": "fixed",
+                    "fixed": "none"
                   }
                 }
               ]
             },
             {
-              "name": "cloud-title",
-              "type": "text",
+              "name": "cloud-icon",
+              "type": "icon",
               "constraint": {
                 "horizontal": "left",
                 "vertical": "top"
               },
               "placement": {
-                "left": 32,
-                "top": 56,
-                "width": 175,
-                "height": 24
+                "left": 126,
+                "top": 82,
+                "width": 28,
+                "height": 28
               },
               "background": {
                 "color": {
@@ -196,7 +201,44 @@
                 "width": 0,
                 "color": {
                   "fixed": "transparent"
+                },
+                "radius": 0
+              },
+              "config": {
+                "path": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/unicons/cloud.svg"
+                },
+                "fill": {
+                  "fixed": "#2dd4bf"
                 }
+              },
+              "connections": []
+            },
+            {
+              "name": "cloud-title",
+              "type": "text",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 164,
+                "top": 56,
+                "width": 174,
+                "height": 22
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                },
+                "radius": 0
               },
               "config": {
                 "align": "left",
@@ -220,10 +262,10 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 32,
-                "top": 86,
-                "width": 180,
-                "height": 20
+                "left": 164,
+                "top": 83,
+                "width": 172,
+                "height": 18
               },
               "background": {
                 "color": {
@@ -234,13 +276,14 @@
                 "width": 0,
                 "color": {
                   "fixed": "transparent"
-                }
+                },
+                "radius": 0
               },
               "config": {
                 "align": "left",
                 "valign": "middle",
                 "color": {
-                  "fixed": "#8b949e"
+                  "fixed": "#94a3b8"
                 },
                 "size": 11,
                 "text": {
@@ -258,10 +301,10 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 32,
-                "top": 110,
-                "width": 175,
-                "height": 20
+                "left": 164,
+                "top": 104,
+                "width": 172,
+                "height": 18
               },
               "background": {
                 "color": {
@@ -272,13 +315,14 @@
                 "width": 0,
                 "color": {
                   "fixed": "transparent"
-                }
+                },
+                "radius": 0
               },
               "config": {
                 "align": "left",
                 "valign": "middle",
                 "color": {
-                  "fixed": "#6e7681"
+                  "fixed": "#64748b"
                 },
                 "size": 11,
                 "text": {
@@ -296,14 +340,14 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 214,
-                "top": 78,
-                "width": 56,
-                "height": 30
+                "left": 338,
+                "top": 83,
+                "width": 44,
+                "height": 26
               },
               "background": {
                 "color": {
-                  "fixed": "#238636",
+                  "fixed": "#166534",
                   "field": "cloud_up"
                 }
               },
@@ -311,7 +355,8 @@
                 "width": 1,
                 "color": {
                   "fixed": "transparent"
-                }
+                },
+                "radius": 6
               },
               "config": {
                 "align": "center",
@@ -319,7 +364,7 @@
                 "color": {
                   "fixed": "#ffffff"
                 },
-                "size": 12,
+                "size": 11,
                 "text": {
                   "mode": "field",
                   "field": "cloud_up",
@@ -329,40 +374,82 @@
               "connections": []
             },
             {
-              "name": "wg-card",
-              "type": "rectangle",
+              "name": "wg-title",
+              "type": "text",
               "constraint": {
                 "horizontal": "left",
                 "vertical": "top"
               },
               "placement": {
-                "left": 338,
-                "top": 56,
-                "width": 225,
-                "height": 88
+                "left": 436,
+                "top": 54,
+                "width": 222,
+                "height": 20
               },
               "background": {
                 "color": {
-                  "fixed": "#0d1f1c"
+                  "fixed": "transparent"
                 }
               },
               "border": {
-                "width": 2,
+                "width": 0,
                 "color": {
-                  "fixed": "#10b981",
-                  "field": "edge_online"
-                }
+                  "fixed": "transparent"
+                },
+                "radius": 0
               },
               "config": {
                 "align": "center",
                 "valign": "middle",
                 "color": {
-                  "fixed": "#e6edf3"
+                  "fixed": "#cbd5e1"
                 },
-                "size": 12,
+                "size": 11,
                 "text": {
                   "mode": "fixed",
-                  "fixed": ""
+                  "fixed": "WireGuard Tunnel: Edge ↔ Cloud"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "wg-status-bar",
+              "type": "metric-value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 440,
+                "top": 83,
+                "width": 214,
+                "height": 26
+              },
+              "background": {
+                "color": {
+                  "fixed": "#14532d",
+                  "field": "edge_online"
+                }
+              },
+              "border": {
+                "width": 1.5,
+                "color": {
+                  "fixed": "#22c55e",
+                  "field": "edge_online"
+                },
+                "radius": 13
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "size": 11,
+                "text": {
+                  "mode": "field",
+                  "field": "edge_online",
+                  "fixed": "—"
                 }
               },
               "connections": [
@@ -376,31 +463,35 @@
                     "y": 0
                   },
                   "targetName": "edge-card",
+                  "path": "straight",
                   "color": {
-                    "field": "edge_online",
-                    "fixed": "#3fb950"
+                    "fixed": "#22c55e",
+                    "field": "edge_online"
                   },
                   "size": {
-                    "fixed": 2.5
+                    "fixed": 2.5,
+                    "min": 1,
+                    "max": 10
                   },
                   "direction": {
-                    "fixed": "both"
+                    "mode": "fixed",
+                    "fixed": "none"
                   }
                 }
               ]
             },
             {
-              "name": "wg-title",
-              "type": "text",
+              "name": "wg-lock-icon",
+              "type": "icon",
               "constraint": {
                 "horizontal": "left",
                 "vertical": "top"
               },
               "placement": {
-                "left": 346,
-                "top": 62,
-                "width": 209,
-                "height": 20
+                "left": 486,
+                "top": 120,
+                "width": 14,
+                "height": 14
               },
               "background": {
                 "color": {
@@ -411,58 +502,16 @@
                 "width": 0,
                 "color": {
                   "fixed": "transparent"
-                }
+                },
+                "radius": 0
               },
               "config": {
-                "align": "center",
-                "valign": "middle",
-                "color": {
-                  "fixed": "#c9d1d9"
-                },
-                "size": 11,
-                "text": {
+                "path": {
                   "mode": "fixed",
-                  "fixed": "WireGuard Tunnel: Edge ↔ Cloud"
-                }
-              },
-              "connections": []
-            },
-            {
-              "name": "wg-status-badge",
-              "type": "metric-value",
-              "constraint": {
-                "horizontal": "left",
-                "vertical": "top"
-              },
-              "placement": {
-                "left": 398,
-                "top": 86,
-                "width": 105,
-                "height": 26
-              },
-              "background": {
-                "color": {
-                  "fixed": "#238636",
-                  "field": "edge_online"
-                }
-              },
-              "border": {
-                "width": 1,
-                "color": {
-                  "fixed": "transparent"
-                }
-              },
-              "config": {
-                "align": "center",
-                "valign": "middle",
-                "color": {
-                  "fixed": "#ffffff"
+                  "fixed": "img/icons/unicons/lock.svg"
                 },
-                "size": 12,
-                "text": {
-                  "mode": "field",
-                  "field": "edge_online",
-                  "fixed": "—"
+                "fill": {
+                  "fixed": "#64748b"
                 }
               },
               "connections": []
@@ -475,9 +524,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 352,
-                "top": 116,
-                "width": 197,
+                "left": 504,
+                "top": 117,
+                "width": 126,
                 "height": 20
               },
               "background": {
@@ -486,22 +535,23 @@
                 }
               },
               "border": {
-                "width": 1,
+                "width": 0,
                 "color": {
                   "fixed": "transparent"
-                }
+                },
+                "radius": 0
               },
               "config": {
-                "align": "center",
+                "align": "left",
                 "valign": "middle",
                 "color": {
-                  "fixed": "#8b949e"
+                  "fixed": "#94a3b8"
                 },
                 "size": 11,
                 "text": {
                   "mode": "field",
                   "field": "edge_p95_ms",
-                  "fixed": "—"
+                  "fixed": "p95: brak ruchu"
                 }
               },
               "connections": []
@@ -514,21 +564,22 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 618,
-                "top": 44,
-                "width": 260,
-                "height": 112
+                "left": 700,
+                "top": 42,
+                "width": 258,
+                "height": 108
               },
               "background": {
                 "color": {
-                  "fixed": "#0f201d"
+                  "fixed": "#0d1f1b"
                 }
               },
               "border": {
                 "width": 2,
                 "color": {
                   "fixed": "#10b981"
-                }
+                },
+                "radius": 12
               },
               "config": {
                 "align": "center",
@@ -546,20 +597,24 @@
                 {
                   "source": {
                     "x": 1,
-                    "y": -0.45
+                    "y": -0.35
                   },
                   "target": {
                     "x": -1,
                     "y": 0
                   },
                   "targetName": "ai-card",
+                  "path": "straight",
                   "color": {
-                    "fixed": "#388bfd"
+                    "fixed": "#64748b"
                   },
                   "size": {
-                    "fixed": 1.8
+                    "fixed": 1.5,
+                    "min": 1,
+                    "max": 10
                   },
                   "direction": {
+                    "mode": "fixed",
                     "fixed": "forward"
                   }
                 },
@@ -573,50 +628,58 @@
                     "y": 0
                   },
                   "targetName": "prom-card",
+                  "path": "straight",
                   "color": {
-                    "fixed": "#388bfd"
+                    "fixed": "#64748b"
                   },
                   "size": {
-                    "fixed": 1.8
+                    "fixed": 1.5,
+                    "min": 1,
+                    "max": 10
                   },
                   "direction": {
+                    "mode": "fixed",
                     "fixed": "forward"
                   }
                 },
                 {
                   "source": {
                     "x": 1,
-                    "y": 0.45
+                    "y": 0.35
                   },
                   "target": {
                     "x": -1,
                     "y": 0
                   },
                   "targetName": "sec-card",
+                  "path": "straight",
                   "color": {
-                    "fixed": "#388bfd"
+                    "fixed": "#64748b"
                   },
                   "size": {
-                    "fixed": 1.8
+                    "fixed": 1.5,
+                    "min": 1,
+                    "max": 10
                   },
                   "direction": {
+                    "mode": "fixed",
                     "fixed": "forward"
                   }
                 }
               ]
             },
             {
-              "name": "edge-title",
-              "type": "text",
+              "name": "edge-icon",
+              "type": "icon",
               "constraint": {
                 "horizontal": "left",
                 "vertical": "top"
               },
               "placement": {
-                "left": 632,
-                "top": 56,
-                "width": 170,
-                "height": 24
+                "left": 716,
+                "top": 82,
+                "width": 28,
+                "height": 28
               },
               "background": {
                 "color": {
@@ -627,7 +690,44 @@
                 "width": 0,
                 "color": {
                   "fixed": "transparent"
+                },
+                "radius": 0
+              },
+              "config": {
+                "path": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/unicons/server.svg"
+                },
+                "fill": {
+                  "fixed": "#34d399"
                 }
+              },
+              "connections": []
+            },
+            {
+              "name": "edge-title",
+              "type": "text",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 754,
+                "top": 56,
+                "width": 146,
+                "height": 22
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                },
+                "radius": 0
               },
               "config": {
                 "align": "left",
@@ -651,10 +751,10 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 632,
-                "top": 86,
-                "width": 175,
-                "height": 20
+                "left": 754,
+                "top": 83,
+                "width": 146,
+                "height": 18
               },
               "background": {
                 "color": {
@@ -665,13 +765,14 @@
                 "width": 0,
                 "color": {
                   "fixed": "transparent"
-                }
+                },
+                "radius": 0
               },
               "config": {
                 "align": "left",
                 "valign": "middle",
                 "color": {
-                  "fixed": "#8b949e"
+                  "fixed": "#94a3b8"
                 },
                 "size": 11,
                 "text": {
@@ -689,10 +790,10 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 632,
-                "top": 110,
-                "width": 175,
-                "height": 20
+                "left": 754,
+                "top": 104,
+                "width": 146,
+                "height": 18
               },
               "background": {
                 "color": {
@@ -703,13 +804,14 @@
                 "width": 0,
                 "color": {
                   "fixed": "transparent"
-                }
+                },
+                "radius": 0
               },
               "config": {
                 "align": "left",
                 "valign": "middle",
                 "color": {
-                  "fixed": "#6e7681"
+                  "fixed": "#64748b"
                 },
                 "size": 11,
                 "text": {
@@ -727,14 +829,14 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 808,
-                "top": 78,
-                "width": 56,
-                "height": 30
+                "left": 904,
+                "top": 83,
+                "width": 42,
+                "height": 26
               },
               "background": {
                 "color": {
-                  "fixed": "#238636",
+                  "fixed": "#166534",
                   "field": "edge_up"
                 }
               },
@@ -742,7 +844,8 @@
                 "width": 1,
                 "color": {
                   "fixed": "transparent"
-                }
+                },
+                "radius": 6
               },
               "config": {
                 "align": "center",
@@ -750,7 +853,7 @@
                 "color": {
                   "fixed": "#ffffff"
                 },
-                "size": 12,
+                "size": 11,
                 "text": {
                   "mode": "field",
                   "field": "edge_up",
@@ -767,21 +870,22 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 932,
-                "top": 14,
-                "width": 265,
+                "left": 1004,
+                "top": 12,
+                "width": 270,
                 "height": 50
               },
               "background": {
                 "color": {
-                  "fixed": "#141b26"
+                  "fixed": "#111827"
                 }
               },
               "border": {
                 "width": 1.5,
                 "color": {
-                  "fixed": "#30363d"
-                }
+                  "fixed": "#263344"
+                },
+                "radius": 8
               },
               "config": {
                 "align": "center",
@@ -798,17 +902,17 @@
               "connections": []
             },
             {
-              "name": "ai-title",
-              "type": "text",
+              "name": "ai-icon",
+              "type": "icon",
               "constraint": {
                 "horizontal": "left",
                 "vertical": "top"
               },
               "placement": {
-                "left": 944,
-                "top": 21,
-                "width": 165,
-                "height": 36
+                "left": 1016,
+                "top": 27,
+                "width": 20,
+                "height": 20
               },
               "background": {
                 "color": {
@@ -819,18 +923,94 @@
                 "width": 0,
                 "color": {
                   "fixed": "transparent"
+                },
+                "radius": 0
+              },
+              "config": {
+                "path": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/unicons/processor.svg"
+                },
+                "fill": {
+                  "fixed": "#38bdf8"
                 }
+              },
+              "connections": []
+            },
+            {
+              "name": "ai-title",
+              "type": "text",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 1044,
+                "top": 17,
+                "width": 140,
+                "height": 18
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                },
+                "radius": 0
               },
               "config": {
                 "align": "left",
                 "valign": "middle",
                 "color": {
-                  "fixed": "#e6edf3"
+                  "fixed": "#f0f6fc"
                 },
                 "size": 11,
                 "text": {
                   "mode": "fixed",
-                  "fixed": "Detektor AI (Isolation Forest)"
+                  "fixed": "Detektor AI"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "ai-sub",
+              "type": "text",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 1044,
+                "top": 35,
+                "width": 140,
+                "height": 16
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                },
+                "radius": 0
+              },
+              "config": {
+                "align": "left",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#64748b"
+                },
+                "size": 10,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "(Isolation Forest)"
                 }
               },
               "connections": []
@@ -843,14 +1023,14 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 1112,
-                "top": 26,
-                "width": 76,
+                "left": 1192,
+                "top": 24,
+                "width": 72,
                 "height": 26
               },
               "background": {
                 "color": {
-                  "fixed": "#238636",
+                  "fixed": "#166534",
                   "field": "ai_anomaly"
                 }
               },
@@ -858,7 +1038,8 @@
                 "width": 1,
                 "color": {
                   "fixed": "transparent"
-                }
+                },
+                "radius": 6
               },
               "config": {
                 "align": "center",
@@ -883,21 +1064,22 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 932,
-                "top": 75,
-                "width": 265,
+                "left": 1004,
+                "top": 71,
+                "width": 270,
                 "height": 50
               },
               "background": {
                 "color": {
-                  "fixed": "#141b26"
+                  "fixed": "#111827"
                 }
               },
               "border": {
                 "width": 1.5,
                 "color": {
-                  "fixed": "#30363d"
-                }
+                  "fixed": "#263344"
+                },
+                "radius": 8
               },
               "config": {
                 "align": "center",
@@ -914,6 +1096,42 @@
               "connections": []
             },
             {
+              "name": "prom-icon",
+              "type": "icon",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 1016,
+                "top": 86,
+                "width": 20,
+                "height": 20
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                },
+                "radius": 0
+              },
+              "config": {
+                "path": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/unicons/fire.svg"
+                },
+                "fill": {
+                  "fixed": "#f97316"
+                }
+              },
+              "connections": []
+            },
+            {
               "name": "prom-title",
               "type": "text",
               "constraint": {
@@ -921,9 +1139,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 944,
-                "top": 82,
-                "width": 175,
+                "left": 1044,
+                "top": 78,
+                "width": 172,
                 "height": 36
               },
               "background": {
@@ -935,7 +1153,8 @@
                 "width": 0,
                 "color": {
                   "fixed": "transparent"
-                }
+                },
+                "radius": 0
               },
               "config": {
                 "align": "left",
@@ -959,14 +1178,14 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 1126,
-                "top": 87,
-                "width": 62,
+                "left": 1220,
+                "top": 83,
+                "width": 44,
                 "height": 26
               },
               "background": {
                 "color": {
-                  "fixed": "#238636",
+                  "fixed": "#166534",
                   "field": "prom_up"
                 }
               },
@@ -974,7 +1193,8 @@
                 "width": 1,
                 "color": {
                   "fixed": "transparent"
-                }
+                },
+                "radius": 6
               },
               "config": {
                 "align": "center",
@@ -999,21 +1219,22 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 932,
-                "top": 136,
-                "width": 265,
+                "left": 1004,
+                "top": 130,
+                "width": 270,
                 "height": 50
               },
               "background": {
                 "color": {
-                  "fixed": "#141b26"
+                  "fixed": "#111827"
                 }
               },
               "border": {
                 "width": 1.5,
                 "color": {
-                  "fixed": "#30363d"
-                }
+                  "fixed": "#263344"
+                },
+                "radius": 8
               },
               "config": {
                 "align": "center",
@@ -1030,6 +1251,42 @@
               "connections": []
             },
             {
+              "name": "sec-icon",
+              "type": "icon",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 1016,
+                "top": 145,
+                "width": 20,
+                "height": 20
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                },
+                "radius": 0
+              },
+              "config": {
+                "path": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/unicons/shield.svg"
+                },
+                "fill": {
+                  "fixed": "#38bdf8"
+                }
+              },
+              "connections": []
+            },
+            {
               "name": "sec-title",
               "type": "text",
               "constraint": {
@@ -1037,9 +1294,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 944,
-                "top": 143,
-                "width": 175,
+                "left": 1044,
+                "top": 137,
+                "width": 172,
                 "height": 36
               },
               "background": {
@@ -1051,7 +1308,8 @@
                 "width": 0,
                 "color": {
                   "fixed": "transparent"
-                }
+                },
+                "radius": 0
               },
               "config": {
                 "align": "left",
@@ -1062,7 +1320,7 @@
                 "size": 11,
                 "text": {
                   "mode": "fixed",
-                  "fixed": "Odmowy 401 /metrics (5m)"
+                  "fixed": "Odmowy 401 na /metrics (5m)"
                 }
               },
               "connections": []
@@ -1075,14 +1333,14 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 1126,
-                "top": 148,
-                "width": 62,
+                "left": 1220,
+                "top": 142,
+                "width": 44,
                 "height": 26
               },
               "background": {
                 "color": {
-                  "fixed": "#238636",
+                  "fixed": "#166534",
                   "field": "auth_401"
                 }
               },
@@ -1090,7 +1348,8 @@
                 "width": 1,
                 "color": {
                   "fixed": "transparent"
-                }
+                },
+                "radius": 6
               },
               "config": {
                 "align": "center",
@@ -1098,7 +1357,7 @@
                 "color": {
                   "fixed": "#ffffff"
                 },
-                "size": 12,
+                "size": 11,
                 "text": {
                   "mode": "field",
                   "field": "auth_401",
@@ -1120,7 +1379,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "semi-dark-green",
                 "value": null
               }
             ]
@@ -1309,7 +1568,7 @@
               },
               {
                 "id": "noValue",
-                "value": "Edge p95: brak ruchu"
+                "value": "p95: brak ruchu"
               }
             ]
           }
@@ -1327,7 +1586,7 @@
       },
       "gridPos": {
         "h": 6,
-        "w": 13,
+        "w": 12,
         "x": 0,
         "y": 8
       },
@@ -1399,7 +1658,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 85
+                "value": 80
               },
               {
                 "id": "custom.align",
@@ -1440,7 +1699,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 135
+                "value": 130
               }
             ]
           },
@@ -1464,7 +1723,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 100
+                "value": 95
               },
               {
                 "id": "custom.align",
@@ -1498,156 +1757,332 @@
     },
     {
       "id": 7,
-      "type": "stat",
-      "title": "Status alertów Prometheus",
+      "type": "canvas",
+      "title": "Status alertów Prometheus · Aktywne alerty (FIRING)",
+      "description": "Liczba aktywnych alertów Prometheus (ALERTS{alertstate=\"firing\"}). Po wykryciu alarmu ramka i ikona zmieniają kolor na czerwony.",
       "datasource": {
         "type": "prometheus",
         "uid": "cinema-prometheus"
       },
       "gridPos": {
         "h": 6,
-        "w": 4,
-        "x": 13,
+        "w": 12,
+        "x": 12,
         "y": 8
       },
       "targets": [
         {
           "refId": "A",
           "expr": "count(ALERTS{alertstate=\"firing\"}) or vector(0)",
+          "legendFormat": "firing_count",
           "instant": true,
           "range": false
-        }
-      ],
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
         },
-        "orientation": "auto",
-        "textMode": "value",
-        "colorMode": "background_solid",
-        "graphMode": "none",
-        "justifyMode": "center"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "decimals": 0,
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "0 aktywnych\nSystem w normie",
-                  "color": "semi-dark-green"
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "semi-dark-green",
-                "value": null
-              },
-              {
-                "color": "semi-dark-red",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 9,
-      "type": "table",
-      "title": "Aktywne alerty (FIRING)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "cinema-prometheus"
-      },
-      "gridPos": {
-        "h": 6,
-        "w": 7,
-        "x": 17,
-        "y": 8
-      },
-      "targets": [
         {
-          "refId": "A",
-          "expr": "ALERTS{alertstate=\"firing\"}",
-          "format": "table",
+          "refId": "B",
+          "expr": "count(ALERTS{alertstate=\"firing\"}) or vector(0)",
+          "legendFormat": "firing_sub",
           "instant": true,
           "range": false
         }
       ],
       "transformations": [
         {
-          "id": "organize",
+          "id": "joinByField",
           "options": {
-            "excludeByName": {
-              "Time": true,
-              "__name__": true,
-              "Value": true,
-              "detector": true,
-              "instance": true,
-              "job": true,
-              "zone": true
-            },
-            "renameByName": {
-              "alertname": "Alert",
-              "severity": "Priorytet",
-              "category": "Kategoria",
-              "role": "Węzeł",
-              "alertstate": "Stan"
-            }
+            "byField": "Time",
+            "mode": "outer"
           }
         }
       ],
       "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
+        "inlineEditing": false,
+        "panZoom": false,
+        "showAdvancedTypes": true,
+        "root": {
+          "name": "AlertStatusRoot",
+          "type": "frame",
+          "elements": [
+            {
+              "name": "alert-status-card",
+              "type": "rectangle",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 130,
+                "top": 44,
+                "width": 460,
+                "height": 76
+              },
+              "background": {
+                "color": {
+                  "fixed": "#0c211b"
+                }
+              },
+              "border": {
+                "width": 1.5,
+                "color": {
+                  "fixed": "#10b981",
+                  "field": "firing_count"
+                },
+                "radius": 10
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6edf3"
+                },
+                "size": 12,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "alert-bell-icon",
+              "type": "icon",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 154,
+                "top": 68,
+                "width": 28,
+                "height": 28
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                },
+                "radius": 0
+              },
+              "config": {
+                "path": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/unicons/bell.svg"
+                },
+                "fill": {
+                  "fixed": "#34d399",
+                  "field": "firing_count"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "alert-main-text",
+              "type": "metric-value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 194,
+                "top": 52,
+                "width": 382,
+                "height": 30
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                },
+                "radius": 0
+              },
+              "config": {
+                "align": "left",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#f0f6fc"
+                },
+                "size": 15,
+                "text": {
+                  "mode": "field",
+                  "field": "firing_count",
+                  "fixed": "0 aktywnych alertów · System w normie"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "alert-sub-text",
+              "type": "metric-value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 194,
+                "top": 84,
+                "width": 382,
+                "height": 22
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                },
+                "radius": 0
+              },
+              "config": {
+                "align": "left",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#6ee7b7",
+                  "field": "firing_sub"
+                },
+                "size": 11,
+                "text": {
+                  "mode": "field",
+                  "field": "firing_sub",
+                  "fixed": "Brak aktywnych alertów • Wszystkie systemy sprawne"
+                }
+              },
+              "connections": []
+            }
+          ]
+        }
       },
       "fieldConfig": {
         "defaults": {
-          "noValue": "Brak aktywnych alertów"
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#10b981",
+                "value": null
+              },
+              {
+                "color": "#ef4444",
+                "value": 1
+              }
+            ]
+          }
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "Priorytet"
+              "options": "firing_count"
             },
             "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-background",
-                  "mode": "basic"
-                }
-              },
               {
                 "id": "mappings",
                 "value": [
                   {
                     "type": "value",
                     "options": {
-                      "critical": {
-                        "text": "CRITICAL",
-                        "color": "semi-dark-red"
+                      "0": {
+                        "text": "0 aktywnych alertów · System w normie",
+                        "color": "#10b981"
                       },
-                      "warning": {
-                        "text": "WARNING",
-                        "color": "semi-dark-orange"
+                      "1": {
+                        "text": "1 aktywny alert (FIRING) · Wymaga uwagi",
+                        "color": "#ef4444"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 2,
+                      "to": 999,
+                      "result": {
+                        "text": "Wiele aktywnych alertów (FIRING)",
+                        "color": "#ef4444"
                       }
                     }
                   }
                 ]
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#10b981",
+                      "value": null
+                    },
+                    {
+                      "color": "#ef4444",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "firing_sub"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Brak aktywnych alertów • Wszystkie systemy sprawne",
+                        "color": "#6ee7b7"
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 1,
+                      "to": 999,
+                      "result": {
+                        "text": "Sprawdź szczegóły w zakładce Alerting lub Prometheus /alerts",
+                        "color": "#fca5a5"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#6ee7b7",
+                      "value": null
+                    },
+                    {
+                      "color": "#fca5a5",
+                      "value": 1
+                    }
+                  ]
+                }
               }
             ]
           }
@@ -1719,7 +2154,7 @@
             "drawStyle": "line",
             "lineInterpolation": "smooth",
             "lineWidth": 2,
-            "fillOpacity": 22,
+            "fillOpacity": 28,
             "gradientMode": "opacity",
             "showPoints": "never",
             "spanNulls": false,
@@ -1739,7 +2174,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#3b82f6"
+                  "fixedColor": "#38bdf8"
                 }
               }
             ]
@@ -1754,7 +2189,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#10b981"
+                  "fixedColor": "#2dd4bf"
                 }
               }
             ]
@@ -1816,9 +2251,9 @@
             "drawStyle": "line",
             "lineInterpolation": "smooth",
             "lineWidth": 2,
-            "fillOpacity": 18,
+            "fillOpacity": 15,
             "gradientMode": "opacity",
-            "showPoints": "auto",
+            "showPoints": "always",
             "pointSize": 4,
             "spanNulls": false,
             "thresholdsStyle": {
@@ -1837,7 +2272,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#3b82f6"
+                  "fixedColor": "#38bdf8"
                 }
               }
             ]
@@ -1900,7 +2335,7 @@
             "drawStyle": "line",
             "lineInterpolation": "smooth",
             "lineWidth": 2,
-            "fillOpacity": 32,
+            "fillOpacity": 36,
             "gradientMode": "opacity",
             "showPoints": "never",
             "stacking": {
@@ -2045,7 +2480,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#3b82f6"
+                  "fixedColor": "#2dd4bf"
                 }
               }
             ]
@@ -2078,7 +2513,7 @@
         "uid": "cinema-prometheus"
       },
       "gridPos": {
-        "h": 7,
+        "h": 6,
         "w": 24,
         "x": 0,
         "y": 30
@@ -2114,7 +2549,7 @@
               "target_role": "Węzeł",
               "model": "Model",
               "Value": "Czas opisu",
-              "summary": "Opis"
+              "summary": "Opis anomalii"
             }
           }
         }
@@ -2134,7 +2569,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 100
+                "value": 90
               },
               {
                 "id": "custom.align",
@@ -2175,7 +2610,32 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 230
+                "value": 220
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": ".+",
+                      "result": {
+                        "color": "semi-dark-blue"
+                      }
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -2191,19 +2651,26 @@
               },
               {
                 "id": "custom.width",
-                "value": 195
+                "value": 185
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "Opis"
+              "options": "Opis anomalii"
             },
             "properties": [
               {
                 "id": "custom.inspect",
                 "value": true
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
               }
             ]
           }
