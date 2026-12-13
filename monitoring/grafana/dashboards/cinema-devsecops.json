@@ -5,13 +5,15 @@
     "cinema",
     "devsecops",
     "m4",
+    "m5",
     "ai"
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "refresh": "10s",
   "editable": false,
+  "graphTooltip": 1,
   "time": {
     "from": "now-30m",
     "to": "now"
@@ -20,7 +22,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "Dostępność węzłów, bezpieczeństwo i wersje CI",
+      "title": "Topologia i stan infrastruktury: Cloud ↔ Edge",
       "gridPos": {
         "h": 1,
         "w": 24,
@@ -31,323 +33,1557 @@
     },
     {
       "id": 2,
-      "type": "stat",
-      "title": "Status Cloud (scrape)",
+      "type": "canvas",
+      "title": "",
+      "transparent": false,
       "datasource": {
         "type": "prometheus",
         "uid": "cinema-prometheus"
       },
       "gridPos": {
-        "h": 4,
-        "w": 4,
+        "h": 7,
+        "w": 24,
         "x": 0,
         "y": 1
       },
       "targets": [
         {
           "refId": "A",
-          "expr": "up{job=\"cinema-cloud\"}"
+          "expr": "up{job=\"cinema-cloud\"} or vector(0)",
+          "legendFormat": "cloud_up",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "expr": "cinema_edge_cloud_online{job=\"cinema-edge\"} or vector(0)",
+          "legendFormat": "edge_online",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "expr": "up{job=\"cinema-edge\"} or vector(0)",
+          "legendFormat": "edge_up",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "expr": "max(cinema_ai_anomaly_detected{job=\"cinema-ai\"}) or vector(-1)",
+          "legendFormat": "ai_anomaly",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "E",
+          "expr": "up{job=\"prometheus\"} or vector(0)",
+          "legendFormat": "prom_up",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "F",
+          "expr": "round(sum(increase(cinema_metrics_auth_failures_total[5m]))) or vector(0)",
+          "legendFormat": "auth_401",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "G",
+          "expr": "1000 * histogram_quantile(0.95, sum by (le) (rate(cinema_http_request_duration_seconds_bucket{role=\"edge\"}[2m])))",
+          "legendFormat": "edge_p95_ms",
+          "instant": true,
+          "range": false
         }
       ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "Time",
+            "mode": "outer"
+          }
+        }
+      ],
+      "options": {
+        "inlineEditing": false,
+        "panZoom": false,
+        "showAdvancedTypes": true,
+        "root": {
+          "name": "CinemaTopologyRoot",
+          "type": "frame",
+          "elements": [
+            {
+              "name": "cloud-card",
+              "type": "rectangle",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 18,
+                "top": 44,
+                "width": 265,
+                "height": 112
+              },
+              "background": {
+                "color": {
+                  "fixed": "#111a2c"
+                }
+              },
+              "border": {
+                "width": 2,
+                "color": {
+                  "fixed": "#2563eb"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6edf3"
+                },
+                "size": 12,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                }
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "targetName": "wg-card",
+                  "color": {
+                    "field": "edge_online",
+                    "fixed": "#3fb950"
+                  },
+                  "size": {
+                    "fixed": 2.5
+                  },
+                  "direction": {
+                    "fixed": "both"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "cloud-title",
+              "type": "text",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 32,
+                "top": 56,
+                "width": 175,
+                "height": 24
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "left",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#f0f6fc"
+                },
+                "size": 13,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "CHMURA / CLOUD (Scrape)"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "cloud-sub1",
+              "type": "text",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 32,
+                "top": 86,
+                "width": 180,
+                "height": 20
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "left",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#8b949e"
+                },
+                "size": 11,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "API + PostgreSQL · :5000"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "cloud-sub2",
+              "type": "text",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 32,
+                "top": 110,
+                "width": 175,
+                "height": 20
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "left",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#6e7681"
+                },
+                "size": 11,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Strefa: cloud-local"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "cloud-status-badge",
+              "type": "metric-value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 214,
+                "top": 78,
+                "width": 56,
+                "height": 30
+              },
+              "background": {
+                "color": {
+                  "fixed": "#238636",
+                  "field": "cloud_up"
+                }
+              },
+              "border": {
+                "width": 1,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "size": 12,
+                "text": {
+                  "mode": "field",
+                  "field": "cloud_up",
+                  "fixed": "—"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "wg-card",
+              "type": "rectangle",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 338,
+                "top": 56,
+                "width": 225,
+                "height": 88
+              },
+              "background": {
+                "color": {
+                  "fixed": "#0d1f1c"
+                }
+              },
+              "border": {
+                "width": 2,
+                "color": {
+                  "fixed": "#10b981",
+                  "field": "edge_online"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6edf3"
+                },
+                "size": 12,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                }
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "targetName": "edge-card",
+                  "color": {
+                    "field": "edge_online",
+                    "fixed": "#3fb950"
+                  },
+                  "size": {
+                    "fixed": 2.5
+                  },
+                  "direction": {
+                    "fixed": "both"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "wg-title",
+              "type": "text",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 346,
+                "top": 62,
+                "width": 209,
+                "height": 20
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#c9d1d9"
+                },
+                "size": 11,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "WireGuard Tunnel: Edge ↔ Cloud"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "wg-status-badge",
+              "type": "metric-value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 398,
+                "top": 86,
+                "width": 105,
+                "height": 26
+              },
+              "background": {
+                "color": {
+                  "fixed": "#238636",
+                  "field": "edge_online"
+                }
+              },
+              "border": {
+                "width": 1,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "size": 12,
+                "text": {
+                  "mode": "field",
+                  "field": "edge_online",
+                  "fixed": "—"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "wg-p95-label",
+              "type": "metric-value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 352,
+                "top": 116,
+                "width": 197,
+                "height": 20
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 1,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#8b949e"
+                },
+                "size": 11,
+                "text": {
+                  "mode": "field",
+                  "field": "edge_p95_ms",
+                  "fixed": "—"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "edge-card",
+              "type": "rectangle",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 618,
+                "top": 44,
+                "width": 260,
+                "height": 112
+              },
+              "background": {
+                "color": {
+                  "fixed": "#0f201d"
+                }
+              },
+              "border": {
+                "width": 2,
+                "color": {
+                  "fixed": "#10b981"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6edf3"
+                },
+                "size": 12,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                }
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 1,
+                    "y": -0.45
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "targetName": "ai-card",
+                  "color": {
+                    "fixed": "#388bfd"
+                  },
+                  "size": {
+                    "fixed": 1.8
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                },
+                {
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "targetName": "prom-card",
+                  "color": {
+                    "fixed": "#388bfd"
+                  },
+                  "size": {
+                    "fixed": 1.8
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                },
+                {
+                  "source": {
+                    "x": 1,
+                    "y": 0.45
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "targetName": "sec-card",
+                  "color": {
+                    "fixed": "#388bfd"
+                  },
+                  "size": {
+                    "fixed": 1.8
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "edge-title",
+              "type": "text",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 632,
+                "top": 56,
+                "width": 170,
+                "height": 24
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "left",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#f0f6fc"
+                },
+                "size": 13,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "EDGE (WireGuard)"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "edge-sub1",
+              "type": "text",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 632,
+                "top": 86,
+                "width": 175,
+                "height": 20
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "left",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#8b949e"
+                },
+                "size": 11,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Kiosk lokalny · :5001"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "edge-sub2",
+              "type": "text",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 632,
+                "top": 110,
+                "width": 175,
+                "height": 20
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "left",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#6e7681"
+                },
+                "size": 11,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Strefa: edge-wireguard"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "edge-status-badge",
+              "type": "metric-value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 808,
+                "top": 78,
+                "width": 56,
+                "height": 30
+              },
+              "background": {
+                "color": {
+                  "fixed": "#238636",
+                  "field": "edge_up"
+                }
+              },
+              "border": {
+                "width": 1,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "size": 12,
+                "text": {
+                  "mode": "field",
+                  "field": "edge_up",
+                  "fixed": "—"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "ai-card",
+              "type": "rectangle",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 932,
+                "top": 14,
+                "width": 265,
+                "height": 50
+              },
+              "background": {
+                "color": {
+                  "fixed": "#141b26"
+                }
+              },
+              "border": {
+                "width": 1.5,
+                "color": {
+                  "fixed": "#30363d"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6edf3"
+                },
+                "size": 12,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "ai-title",
+              "type": "text",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 944,
+                "top": 21,
+                "width": 165,
+                "height": 36
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "left",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6edf3"
+                },
+                "size": 11,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Detektor AI (Isolation Forest)"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "ai-status-badge",
+              "type": "metric-value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 1112,
+                "top": 26,
+                "width": 76,
+                "height": 26
+              },
+              "background": {
+                "color": {
+                  "fixed": "#238636",
+                  "field": "ai_anomaly"
+                }
+              },
+              "border": {
+                "width": 1,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "size": 11,
+                "text": {
+                  "mode": "field",
+                  "field": "ai_anomaly",
+                  "fixed": "—"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "prom-card",
+              "type": "rectangle",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 932,
+                "top": 75,
+                "width": 265,
+                "height": 50
+              },
+              "background": {
+                "color": {
+                  "fixed": "#141b26"
+                }
+              },
+              "border": {
+                "width": 1.5,
+                "color": {
+                  "fixed": "#30363d"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6edf3"
+                },
+                "size": 12,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "prom-title",
+              "type": "text",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 944,
+                "top": 82,
+                "width": 175,
+                "height": 36
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "left",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6edf3"
+                },
+                "size": 11,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Prometheus Metrics Collector"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "prom-status-badge",
+              "type": "metric-value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 1126,
+                "top": 87,
+                "width": 62,
+                "height": 26
+              },
+              "background": {
+                "color": {
+                  "fixed": "#238636",
+                  "field": "prom_up"
+                }
+              },
+              "border": {
+                "width": 1,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "size": 11,
+                "text": {
+                  "mode": "field",
+                  "field": "prom_up",
+                  "fixed": "—"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "sec-card",
+              "type": "rectangle",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 932,
+                "top": 136,
+                "width": 265,
+                "height": 50
+              },
+              "background": {
+                "color": {
+                  "fixed": "#141b26"
+                }
+              },
+              "border": {
+                "width": 1.5,
+                "color": {
+                  "fixed": "#30363d"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6edf3"
+                },
+                "size": 12,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": ""
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "sec-title",
+              "type": "text",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 944,
+                "top": 143,
+                "width": 175,
+                "height": 36
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "width": 0,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "left",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#e6edf3"
+                },
+                "size": 11,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "Odmowy 401 /metrics (5m)"
+                }
+              },
+              "connections": []
+            },
+            {
+              "name": "sec-401-badge",
+              "type": "metric-value",
+              "constraint": {
+                "horizontal": "left",
+                "vertical": "top"
+              },
+              "placement": {
+                "left": 1126,
+                "top": 148,
+                "width": 62,
+                "height": 26
+              },
+              "background": {
+                "color": {
+                  "fixed": "#238636",
+                  "field": "auth_401"
+                }
+              },
+              "border": {
+                "width": 1,
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "config": {
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#ffffff"
+                },
+                "size": 12,
+                "text": {
+                  "mode": "field",
+                  "field": "auth_401",
+                  "fixed": "—"
+                }
+              },
+              "connections": []
+            }
+          ]
+        }
+      },
       "fieldConfig": {
         "defaults": {
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "DOWN",
-                  "color": "red"
-                },
-                "1": {
-                  "text": "UP",
-                  "color": "green"
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(cloud_up|edge_up|prom_up)$"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "DOWN",
+                        "color": "semi-dark-red"
+                      },
+                      "1": {
+                        "text": "UP",
+                        "color": "semi-dark-green"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "semi-dark-red",
+                      "value": null
+                    },
+                    {
+                      "color": "semi-dark-green",
+                      "value": 1
+                    }
+                  ]
                 }
               }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "edge_online"
+            },
+            "properties": [
               {
-                "color": "red",
-                "value": null
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "OFFLINE",
+                        "color": "semi-dark-orange"
+                      },
+                      "1": {
+                        "text": "ONLINE",
+                        "color": "semi-dark-green"
+                      }
+                    }
+                  }
+                ]
               },
               {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 3,
-      "type": "stat",
-      "title": "Status Edge (WireGuard)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "cinema-prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 4,
-        "y": 1
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "up{job=\"cinema-edge\"}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "DOWN",
-                  "color": "red"
-                },
-                "1": {
-                  "text": "UP",
-                  "color": "green"
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "semi-dark-orange",
+                      "value": null
+                    },
+                    {
+                      "color": "semi-dark-green",
+                      "value": 1
+                    }
+                  ]
                 }
               }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ai_anomaly"
+            },
+            "properties": [
               {
-                "color": "red",
-                "value": null
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "BRAK AI",
+                        "color": "semi-dark-orange"
+                      },
+                      "0": {
+                        "text": "NORMAL",
+                        "color": "semi-dark-green"
+                      },
+                      "1": {
+                        "text": "ANOMALIA",
+                        "color": "semi-dark-red"
+                      }
+                    }
+                  }
+                ]
               },
               {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 4,
-      "type": "stat",
-      "title": "Łączność Edge -> Cloud",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "cinema-prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 8,
-        "y": 1
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "cinema_edge_cloud_online{job=\"cinema-edge\"}"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "OFFLINE",
-                  "color": "orange"
-                },
-                "1": {
-                  "text": "ONLINE",
-                  "color": "green"
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "semi-dark-orange",
+                      "value": null
+                    },
+                    {
+                      "color": "semi-dark-green",
+                      "value": 0
+                    },
+                    {
+                      "color": "semi-dark-red",
+                      "value": 1
+                    }
+                  ]
                 }
               }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "orange",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
             ]
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 5,
-      "type": "stat",
-      "title": "Odmowy 401 na /metrics (5m)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "cinema-prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 12,
-        "y": 1
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "round(sum(increase(cinema_metrics_auth_failures_total[5m])))"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "auth_401"
+            },
+            "properties": [
               {
-                "color": "green",
-                "value": null
+                "id": "decimals",
+                "value": 0
               },
               {
-                "color": "orange",
-                "value": 1
-              },
-              {
-                "color": "red",
-                "value": 5
-              }
-            ]
-          }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 6,
-      "type": "stat",
-      "title": "Detektor AI (Isolation Forest)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "cinema-prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 16,
-        "y": 1
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "max(cinema_ai_anomaly_detected{job=\"cinema-ai\"})"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "Brak odczytu z eksportera AI",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "NORMAL",
-                  "color": "green"
-                },
-                "1": {
-                  "text": "ANOMALIA",
-                  "color": "red"
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "semi-dark-green",
+                      "value": null
+                    },
+                    {
+                      "color": "semi-dark-orange",
+                      "value": 1
+                    },
+                    {
+                      "color": "semi-dark-red",
+                      "value": 5
+                    }
+                  ]
                 }
               }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "edge_p95_ms"
+            },
+            "properties": [
               {
-                "color": "green",
-                "value": null
+                "id": "unit",
+                "value": "ms"
               },
               {
-                "color": "red",
+                "id": "decimals",
                 "value": 1
+              },
+              {
+                "id": "noValue",
+                "value": "Edge p95: brak ruchu"
               }
             ]
           }
-        },
-        "overrides": []
-      }
-    },
-    {
-      "id": 7,
-      "type": "stat",
-      "title": "Aktywne alerty (FIRING)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "cinema-prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 20,
-        "y": 1
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "count(ALERTS{alertstate=\"firing\"}) or vector(0)"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
+        ]
       }
     },
     {
       "id": 8,
       "type": "table",
-      "title": "Wersje wdrożone przez CI na Cloud i Edge",
+      "title": "Wdrożenia CI na Cloud i Edge",
+      "description": "Metadane wydania zgłaszane przez działające aplikacje. Historia sukcesów i błędów jest w GitHub Actions.",
       "datasource": {
         "type": "prometheus",
         "uid": "cinema-prometheus"
       },
       "gridPos": {
-        "h": 5,
-        "w": 12,
+        "h": 6,
+        "w": 13,
         "x": 0,
-        "y": 5
+        "y": 8
       },
       "targets": [
         {
           "refId": "A",
           "expr": "cinema_build_info",
           "format": "table",
-          "instant": true
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "exported_role": true,
+              "instance": true,
+              "job": true
+            },
+            "indexByName": {
+              "release": 0,
+              "role": 1,
+              "zone": 2,
+              "revision": 3,
+              "Value": 4
+            },
+            "renameByName": {
+              "release": "Wydanie CI",
+              "role": "Rola",
+              "zone": "Strefa",
+              "revision": "Commit SHA",
+              "Value": "Status"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Wydanie CI"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 135
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rola"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "cloud": {
+                        "text": "cloud",
+                        "color": "semi-dark-blue"
+                      },
+                      "edge": {
+                        "text": "edge",
+                        "color": "semi-dark-green"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Strefa"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 135
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Commit SHA"
+            },
+            "properties": [
+              {
+                "id": "custom.inspect",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "AKTYWNE",
+                        "color": "semi-dark-green"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Status alertów Prometheus",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cinema-prometheus"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 4,
+        "x": 13,
+        "y": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(ALERTS{alertstate=\"firing\"}) or vector(0)",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "0 aktywnych\nSystem w normie",
+                  "color": "semi-dark-green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "semi-dark-green",
+                "value": null
+              },
+              {
+                "color": "semi-dark-red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Aktywne alerty (FIRING)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cinema-prometheus"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 7,
+        "x": 17,
+        "y": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "ALERTS{alertstate=\"firing\"}",
+          "format": "table",
+          "instant": true,
+          "range": false
         }
       ],
       "transformations": [
@@ -358,51 +1594,10 @@
               "Time": true,
               "__name__": true,
               "Value": true,
-              "exported_role": true,
-              "instance": true
-            },
-            "renameByName": {
-              "job": "Źródło",
-              "role": "Rola",
-              "release": "Wydanie CI",
-              "revision": "Commit SHA",
-              "zone": "Strefa"
-            }
-          }
-        }
-      ],
-      "description": "Metadane wydania zgłaszane przez działające aplikacje. Historia sukcesów i błędów jest w GitHub Actions."
-    },
-    {
-      "id": 9,
-      "type": "table",
-      "title": "Aktywne alerty Prometheus",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "cinema-prometheus"
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 12,
-        "x": 12,
-        "y": 5
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "ALERTS{alertstate=\"firing\"}",
-          "format": "table",
-          "instant": true
-        }
-      ],
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true,
-              "__name__": true,
-              "Value": true
+              "detector": true,
+              "instance": true,
+              "job": true,
+              "zone": true
             },
             "renameByName": {
               "alertname": "Alert",
@@ -413,7 +1608,51 @@
             }
           }
         }
-      ]
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Brak aktywnych alertów"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Priorytet"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "critical": {
+                        "text": "CRITICAL",
+                        "color": "semi-dark-red"
+                      },
+                      "warning": {
+                        "text": "WARNING",
+                        "color": "semi-dark-orange"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": 10,
@@ -423,7 +1662,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 10
+        "y": 14
       },
       "collapsed": false
     },
@@ -439,7 +1678,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 11
+        "y": 15
       },
       "targets": [
         {
@@ -448,9 +1687,21 @@
           "expr": "histogram_quantile(0.95, sum by (role, le) (rate(cinema_http_request_duration_seconds_bucket[2m])))"
         }
       ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
       "fieldConfig": {
         "defaults": {
           "unit": "s",
+          "min": 0,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -465,12 +1716,50 @@
             ]
           },
           "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 22,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": false,
             "thresholdsStyle": {
-              "mode": "line"
+              "mode": "dashed"
             }
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cloud p95"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3b82f6"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "edge p95"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#10b981"
+                }
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -485,7 +1774,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 11
+        "y": 15
       },
       "targets": [
         {
@@ -494,6 +1783,17 @@
           "expr": "100 * (\n  (\n    sum by (role) (rate(cinema_http_requests_total{status_class=\"5xx\"}[2m]))\n    or on (role)\n    (0 * sum by (role) (rate(cinema_http_requests_total[2m])))\n  )\n  / (sum by (role) (rate(cinema_http_requests_total[2m])) > 0)\n)"
         }
       ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
       "fieldConfig": {
         "defaults": {
           "unit": "percent",
@@ -513,12 +1813,51 @@
             ]
           },
           "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 18,
+            "gradientMode": "opacity",
+            "showPoints": "auto",
+            "pointSize": 4,
+            "spanNulls": false,
             "thresholdsStyle": {
-              "mode": "line"
+              "mode": "dashed"
             }
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cloud 5xx %"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3b82f6"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "edge 5xx %"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#10b981"
+                }
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -533,7 +1872,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 19
+        "y": 23
       },
       "targets": [
         {
@@ -542,17 +1881,102 @@
           "expr": "sum by (role, status_class) (rate(cinema_http_requests_total[2m]))"
         }
       ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps"
+          "unit": "reqps",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 32,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cloud 2xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3b82f6"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "edge 2xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#10b981"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "4xx$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#f59e0b"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "5xx$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#ef4444"
+                }
+              }
+            ]
+          }
+        ]
       }
     },
     {
       "id": 14,
       "type": "timeseries",
-      "title": "Wynik anomalii AI na obu węzłach",
+      "title": "Wynik anomalii AI na obu węzłach (próg Isolation Forest: 0.633)",
       "datasource": {
         "type": "prometheus",
         "uid": "cinema-prometheus"
@@ -561,7 +1985,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 19
+        "y": 23
       },
       "targets": [
         {
@@ -570,12 +1994,78 @@
           "expr": "max by (target_role) (cinema_ai_node_anomaly_score{job=\"cinema-ai\"})"
         }
       ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
       "fieldConfig": {
         "defaults": {
           "min": 0,
-          "max": 1
+          "max": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.63316
+              }
+            ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 24,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cloud"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3b82f6"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "edge"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#f59e0b"
+                }
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -591,7 +2081,7 @@
         "h": 7,
         "w": 24,
         "x": 0,
-        "y": 26
+        "y": 30
       },
       "targets": [
         {
@@ -629,9 +2119,66 @@
           }
         }
       ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
       "fieldConfig": {
         "defaults": {},
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Węzeł"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              },
+              {
+                "id": "custom.align",
+                "value": "center"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "cloud": {
+                        "text": "cloud",
+                        "color": "semi-dark-blue"
+                      },
+                      "edge": {
+                        "text": "edge",
+                        "color": "semi-dark-green"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Model"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 230
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -641,6 +2188,10 @@
               {
                 "id": "unit",
                 "value": "dateTimeAsIso"
+              },
+              {
+                "id": "custom.width",
+                "value": 195
               }
             ]
           },
