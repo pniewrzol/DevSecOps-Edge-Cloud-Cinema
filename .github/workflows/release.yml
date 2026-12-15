@@ -14,6 +14,10 @@ on:
         description: Roll back Cloud and Edge to the previous recorded release
         type: boolean
         default: false
+      simulate_edge_health_failure:
+        description: Force an Edge healthcheck failure after Cloud deploys (demo)
+        type: boolean
+        default: false
 
 defaults:
   run:
@@ -159,52 +163,8 @@ jobs:
           KNOWN_HOSTS: ${{ secrets.CINEMA_KNOWN_HOSTS }}
           CLOUD_TARGET: ${{ secrets.CINEMA_CLOUD_SSH_TARGET }}
           EDGE_TARGET: ${{ secrets.CINEMA_EDGE_SSH_TARGET }}
-        run: |
-          [[ $CINEMA_IMAGE =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]]
-          current_main=$(git ls-remote origin refs/heads/main | cut -f1)
-          if [[ $current_main != "$GITHUB_SHA" ]]; then
-            echo "Deployment requires the current commit on main." >&2
-            exit 1
-          fi
-          for target in "$CLOUD_TARGET" "$EDGE_TARGET"; do
-            [[ $target =~ ^[a-z_][a-z0-9_-]*@[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
-          done
-          [[ -n $DEPLOY_KEY && -n $KNOWN_HOSTS ]]
-          umask 077
-          ssh_dir=$(mktemp -d)
-          trap 'rm -rf -- "$ssh_dir"' EXIT
-          printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key"
-          printf '%s\n' "$KNOWN_HOSTS" > "$ssh_dir/known_hosts"
-          release="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          deploy() {
-            local role=$1 target=$2
-            {
-              printf '%s\n' "CINEMA_COMPOSE=\$(cat <<'CINEMA_COMPOSE_EOF'"
-              cat "deploy/compose.$role.yaml"
-              printf '%s\n' 'CINEMA_COMPOSE_EOF' ')'
-              cat deploy/release.sh
-            } | ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
-              -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
-              -o "UserKnownHostsFile=$ssh_dir/known_hosts" "$target" \
-              "bash -s -- $role $CINEMA_IMAGE $GITHUB_SHA $release"
-          }
-          rollback_node() {
-            local role=$1 target=$2
-            ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
-              -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
-              -o "UserKnownHostsFile=$ssh_dir/known_hosts" "$target" \
-              "bash -s -- $role" < deploy/rollback.sh
-          }
-          deploy cloud "$CLOUD_TARGET"
-          if ! deploy edge "$EDGE_TARGET"; then
-            echo "Edge deployment failed; rolling back Cloud to the previous release." >&2
-            rollback_node cloud "$CLOUD_TARGET"
-            printf 'Edge deployment failed for `%s` (release `%s`); Cloud and Edge rolled back to previous release.\n' \
-              "$CINEMA_IMAGE" "$release" >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-          printf 'Cloud and Edge healthy on `%s` (release `%s`).\n' \
-            "$CINEMA_IMAGE" "$release" >> "$GITHUB_STEP_SUMMARY"
+          SIMULATE_EDGE_HEALTH_FAILURE: ${{ github.event_name == 'workflow_dispatch' && inputs.simulate_edge_health_failure }}
+        run: bash deploy/coordinate.sh deploy
 
   rollback:
     if: github.event_name == 'workflow_dispatch' && inputs.rollback == true && vars.CINEMA_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
@@ -221,29 +181,4 @@ jobs:
           KNOWN_HOSTS: ${{ secrets.CINEMA_KNOWN_HOSTS }}
           CLOUD_TARGET: ${{ secrets.CINEMA_CLOUD_SSH_TARGET }}
           EDGE_TARGET: ${{ secrets.CINEMA_EDGE_SSH_TARGET }}
-        run: |
-          current_main=$(git ls-remote origin refs/heads/main | cut -f1)
-          if [[ $current_main != "$GITHUB_SHA" ]]; then
-            echo "Rollback requires the current commit on main." >&2
-            exit 1
-          fi
-          for target in "$CLOUD_TARGET" "$EDGE_TARGET"; do
-            [[ $target =~ ^[a-z_][a-z0-9_-]*@[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
-          done
-          [[ -n $DEPLOY_KEY && -n $KNOWN_HOSTS ]]
-          umask 077
-          ssh_dir=$(mktemp -d)
-          trap 'rm -rf -- "$ssh_dir"' EXIT
-          printf '%s\n' "$DEPLOY_KEY" > "$ssh_dir/key"
-          printf '%s\n' "$KNOWN_HOSTS" > "$ssh_dir/known_hosts"
-          rollback_node() {
-            local role=$1 target=$2
-            ssh -T -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
-              -o ConnectTimeout=15 -o StrictHostKeyChecking=yes \
-              -o "UserKnownHostsFile=$ssh_dir/known_hosts" "$target" \
-              "bash -s -- $role" < deploy/rollback.sh
-          }
-          rollback_node cloud "$CLOUD_TARGET"
-          rollback_node edge "$EDGE_TARGET"
-          printf 'Cloud and Edge rolled back to previous release (triggered by run `%s-%s`).\n' \
-            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_STEP_SUMMARY"
+        run: bash deploy/coordinate.sh rollback

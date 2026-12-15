@@ -4,24 +4,20 @@
 
 ## Mechanizm rollbacku i ślady audytowe
 
-Wdrożenia na Cloud i Edge realizują dwa uzupełniające się skrypty działające z blokadą `flock` w katalogu stanu `/opt/cinema` (lub `CINEMA_STATE_DIR` w testach):
+Przed wydaniem potok sprawdza aktualny obraz, identyfikator wydania i stan zdrowia na obu VM. Po wdrożeniu i po cofnięciu sprawdza też, czy kiosk pobiera repertuar z Cloud. Zapisuje sprawdzony obraz wraz z plikiem Compose w katalogu `/opt/cinema/.releases/<wydanie>/`. Jeśli Cloud i Edge są na różnych wersjach, potok przerywa operację przed zmianą kontenerów. Każdy skrypt pracuje z blokadą `flock`.
 
-1. **Automatyczny rollback węzła w [release.sh](../../deploy/release.sh):**
-   - Przed aktualizacją zapisuje bieżący sprawdzony stan (`.release.env` oraz `compose.<rola>.yaml`) do `.release.prev.env` i `compose.<rola>.prev.yaml`.
-   - Weryfikuje składnię Compose i pobiera obraz o zadanym digescie `@sha256:...`.
-   - Jeśli `docker compose up -d --wait --wait-timeout 120` nie powiedzie się lub uruchomiony kontener nie ma docelowego digestu, skrypt przywraca `compose.<rola>.prev.yaml`, odtwarza poprzedni kontener z `.release.prev.env`, zapisuje zdarzenia w `.deploy-history.log` i kończy się kodem błędu, aby zatrzymać potok CI.
-2. **Rollback międzywęzłowy i ręczny w [rollback.sh](../../deploy/rollback.sh) oraz [workflow wydania](../../.github/workflows/release.yml):**
-   - Jeśli wdrożenie `cloud` zakończy się sukcesem, a `edge` zawiedzie kontrolę zdrowia, zadanie `deploy` w GitHub Actions automatycznie wywołuje `deploy/rollback.sh cloud` przez SSH na Cloud, przywracając oba węzły do tej samej poprzedniej wersji (zapobiega alarmowi `ReleaseVersionMismatch`).
-   - Uruchomienie workflow przez `workflow_dispatch` z flagą `rollback=true` na gałęzi `main` uruchamia dedykowane zadanie `rollback` (w środowisku `cinema-m3`), które przywraca poprzedni zapisany stan na Cloud i Edge oraz zapisuje wynik w podsumowaniu przebiegu (`GITHUB_STEP_SUMMARY`).
-   - W trybie awaryjnym na VM można uruchomić `sudo bash deploy/rollback.sh cloud` / `edge` bezpośrednio z konsoli lub wskazać konkretny zatwierdzony digest jako argument.
+- **Automatyczny rollback.** Po błędzie wdrożenia [skrypt koordynujący](../../deploy/coordinate.sh) próbuje przywrócić wspólną wersję sprzed wdrożenia na obu VM. Zapisuje powodzenie dopiero po odczytaniu tego samego digestu i zdrowego stanu z obu węzłów. Jeśli któryś węzeł jest niedostępny, podsumowanie zapisuje niepełne odzyskanie. Przebieg wadliwego wdrożenia kończy się błędem także wtedy, gdy powrót się udał.
+- **Ręczny rollback z GitHub Actions.** Na `main` uruchom **Cinema CI and release** z opcją `rollback=true`. Potok sprawdza, czy poprzednie wydanie zapisane na obu VM jest takie samo, i przywraca je na obu. Jeśli próba powiedzie się tylko częściowo, potok próbuje wrócić na obu VM do wspólnej wersji z początku tej próby.
+- **Awaryjnie na pojedynczej VM** można użyć `bash deploy/rollback.sh cloud` albo `bash deploy/rollback.sh edge` z konta wdrożeniowego. Użyj tego samego konta, które zapisuje stan w `/opt/cinema`. Po awaryjnej zmianie sprawdź wersje i zdrowie obu maszyn.
 
 ### Ślady audytowe wydań i odmów
 
 | Artefakt / log | Lokalizacja | Co zapisuje |
 | --- | --- | --- |
 | Bieżące wydanie | `/opt/cinema/.release.env` | `CINEMA_IMAGE` (`@sha256:...`), `CINEMA_REVISION`, `CINEMA_RELEASE` |
+| Archiwum wydań | `/opt/cinema/.releases/<wydanie>/` | Metadane i plik Compose wydania zweryfikowanego na danym węźle |
 | Poprzednie wydanie | `/opt/cinema/.release.prev.env`, `compose.<rola>.prev.yaml` | Ostatni zdrowy obraz i odpowiadająca mu konfiguracja Compose |
-| Historia wdrożeń i rollbacków | `/opt/cinema/.deploy-history.log` | Znacznik czasu UTC, `action` (`deploy`, `auto_rollback`, `manual_rollback`), `role`, `status`, `release`, `revision`, `image` |
+| Historia wdrożeń i rollbacków | `/opt/cinema/.deploy-history.log` | Znacznik czasu UTC, `action` (`deploy`, `auto_rollback`, `manual_rollback`, `coordinated_rollback`), `role`, `status`, `release`, `revision`, `image` |
 | Logi aplikacji i bezpieczeństwa | `stdout` kontenera (`cinema.telemetry`) | Strukturalny JSON ze znacznikiem czasu, `role`, `release`, `revision`, zdarzeniem `http_request` lub `metrics_auth_denied` (bez kodów rezerwacji i tokenów) |
 | Artefakty i podsumowanie CI | GitHub Actions (`verify`, `publish`, `deploy`, `rollback`) | CycloneDX SBOM (`cinema-sbom-<attempt>`), digest opublikowanego obrazu, powód blokady lub wynik rollbacku |
 
@@ -30,12 +26,20 @@ Wdrożenia na Cloud i Edge realizują dwa uzupełniające się skrypty działaj�
 | Obszar | Scenariusz testowy | Sposób weryfikacji w repozytorium | Stan w repozytorium / próba na VM |
 | --- | --- | --- | --- |
 | **Kontrolowany błąd skanu / budowy** | Błąd Trivy lub znalezisko `CRITICAL` / Bandit `HIGH` zatrzymuje `verify`, a `publish` i `deploy` są pominięte | [release.yml](../../.github/workflows/release.yml) (`simulate_scan_error`), [m2-bramka-wydania.py](../../poc/m2-bramka-wydania.py), `WorkflowAndSecretsSecurityTest` w [test_m5_resilience.py](../../tests/test_m5_resilience.py) | Przebieg [#6](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/47924472268) potwierdzony wcześniej w M3; do powtórzenia z aktualnym potokiem przed odbiorem 15.01 |
-| **Cofnięcie po błędzie zdrowia (Cloud / Edge)** | Wdrożenie obrazu ze zwracającym błąd `/health` (HTTP 500) nie przechodzi `up --wait`; następuje powrót do poprzedniego digestu z zachowaniem rezerwacji w PostgreSQL | [smoke-rollback.sh](../../tests/smoke-rollback.sh) (uruchamiany także w CI `verify`) oraz `DeploymentRollbackScriptTest` w [test_m5_resilience.py](../../tests/test_m5_resilience.py) | Zaimplementowane i zautomatyzowane w CI; próba na docelowych VM Proxmoxa do wykonania przy odbiorze M5 |
-| **Rollback międzywęzłowy i ręczny** | Błąd na `edge` po udanym `cloud` wycofuje `cloud`; `workflow_dispatch` z `rollback=true` cofa oba węzły | `WorkflowAndSecretsSecurityTest` w [test_m5_resilience.py](../../tests/test_m5_resilience.py) i zadanie `rollback` w [release.yml](../../.github/workflows/release.yml) | Zaimplementowane w workflow i `deploy/rollback.sh`; próbny przebieg `workflow_dispatch` na VM do wykonania |
+| **Dane po cofnięciu** | Compose odrzuca obraz z błędnym `/health`. Po ponownym uruchomieniu działającego obrazu kiosk działa, a poprzednia rezerwacja została w PostgreSQL. | [smoke-rollback.sh](../../tests/smoke-rollback.sh) | Test integracyjny w CI |
+| **Rollback międzywęzłowy i ręczny** | Błąd zdrowia Edge po udanym wdrożeniu Cloud wywołuje powrót do wspólnego digestu. Utrata SSH daje wynik niepełny. Rozbieżne poprzednie wydania blokują ręczne cofnięcie. | Testy skryptów z symulowanym SSH i Dockerem w [test_m5_resilience.py](../../tests/test_m5_resilience.py) | Próba na Proxmoxie opisana poniżej |
 | **Odmowa dostępu do `/metrics` i eksportera AI** | Brak nagłówka `Authorization`, zły schemat (`Basic`), pusty lub błędny token Bearer zwracają `401`, logują `metrics_auth_denied` i nie ujawniają tokenu | `AccessDenialAndInputValidationTest` w [test_m5_resilience.py](../../tests/test_m5_resilience.py), [test_cinema.py](../../tests/test_cinema.py), [test_ai.py](../../tests/test_ai.py), [smoke-compose.sh](../../tests/smoke-compose.sh) | Pokryte testami automatycznymi; reguła alertowa `MetricsUnauthorizedAccessAttempt` w [alerts.yml](../../monitoring/prometheus/alerts.yml) |
 | **Odmowa niepoprawnych żądań i izolacja etykiet** | Ładunek > 4096 B (`413`), niedozwolone metody HTTP (`405`), błędne miejsca (`400`), nieznany seans (`404`), próba wstrzyknięcia ścieżki do metryk (`route="other"`) | `AccessDenialAndInputValidationTest` w [test_m5_resilience.py](../../tests/test_m5_resilience.py) i `test_invalid_inputs` w [test_cinema.py](../../tests/test_cinema.py) | Pokryte testami automatycznymi |
 | **Ograniczenie uprawnień potoku i brak sekretów** | `verify` ma wyłącznie `contents: read`; PR nie uruchamia `publish`, `deploy` ani `rollback`; tagi bez `@sha256` są odrzucane; brak sekretów w Compose i workflow | `WorkflowAndSecretsSecurityTest` i `DeploymentRollbackScriptTest` w [test_m5_resilience.py](../../tests/test_m5_resilience.py) | Pokryte testami automatycznymi |
 | **Odporność równoczesna i tryb offline** | Równoczesne zajęcie tego samego fotela z WWW i kiosku (`201` + `409`), praca kiosku offline na cache (`online: false`, `503`) przy działającym Cloud | [test_cinema.py](../../tests/test_cinema.py), [smoke-compose.sh](../../tests/smoke-compose.sh), [demo_m4.py](../../scripts/demo_m4.py) | Pokryte testami automatycznymi i potwierdzone na VM w M3/M4 |
+
+### Kontrolowana próba na Proxmoxie
+
+1. Po udanym wdrożeniu na obu VM zapisz działający digest oraz zarezerwuj jedno testowe miejsce.
+2. W GitHub Actions wybierz **Cinema CI and release**, gałąź `main` i opcję `simulate_edge_health_failure=true`. Opcje `rollback` i `simulate_scan_error` zostaw wyłączone. Wykonaj próbę, gdy nikt nie używa dema.
+3. Potok najpierw aktualizuje Cloud. Edge uruchamia nowy obraz z ustawieniem, które wymusza błąd kontroli zdrowia. Potok wraca do zapisanego wspólnego digestu. Oczekuj czerwonego przebiegu oznaczającego odrzucenie wydania oraz wpisu **Cloud and Edge verified healthy** w podsumowaniu cofnięcia. Wpis **Rollback incomplete** wymaga sprawdzenia obu VM.
+4. Sprawdź `/health` na obu VM, `online: true` w repertuarze kiosku i czy wcześniej zarezerwowane miejsce nadal jest zajęte. Do wyniku próby dołącz link do przebiegu oraz digest przed próbą i po niej.
+5. Oddzielnie sprawdź odmowę `401` na `/metrics` bez tokenu. Panel Runnera ma do tego przycisk **Sprawdź odmowę 401**.
 
 ### Jak uruchomić testy lokalnie
 
