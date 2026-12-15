@@ -37,7 +37,7 @@ Przed wydaniem potok sprawdza aktualny obraz, identyfikator wydania i stan zdrow
 
 1. Po udanym wdrożeniu na obu VM zapisz działający digest oraz zarezerwuj jedno testowe miejsce.
 2. W GitHub Actions wybierz **Cinema CI and release**, gałąź `main` i opcję `simulate_edge_health_failure=true`. Opcje `rollback` i `simulate_scan_error` zostaw wyłączone. Wykonaj próbę, gdy nikt nie używa dema.
-3. Potok najpierw aktualizuje Cloud. Edge uruchamia nowy obraz z ustawieniem, które wymusza błąd kontroli zdrowia. Potok wraca do zapisanego wspólnego digestu. Oczekuj czerwonego przebiegu oznaczającego odrzucenie wydania oraz wpisu **Cloud and Edge verified healthy** w podsumowaniu cofnięcia. Wpis **Rollback incomplete** wymaga sprawdzenia obu VM.
+3. Potok najpierw aktualizuje Cloud. Edge uruchamia nowy obraz z ustawieniem, które wymusza błąd kontroli zdrowia. Potok wraca do zapisanego wspólnego digestu. Oczekuj czerwonego przebiegu oznaczającego odrzucenie wydania oraz wpisu **Cloud and Edge verified healthy** w podsumowaniu cofnięcia. Krok **Confirm Edge health failure and recovery of both nodes** powinien być zielony. Wpis **Rollback incomplete** wymaga sprawdzenia obu VM.
 4. Sprawdź `/health` na obu VM, `online: true` w repertuarze kiosku i czy wcześniej zarezerwowane miejsce nadal jest zajęte. Do wyniku próby dołącz link do przebiegu oraz digest przed próbą i po niej.
 5. Oddzielnie sprawdź odmowę `401` na `/metrics` bez tokenu. Panel Runnera ma do tego przycisk **Sprawdź odmowę 401**.
 

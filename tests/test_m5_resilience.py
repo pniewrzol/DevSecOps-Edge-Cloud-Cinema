@@ -155,7 +155,12 @@ class DeploymentRollbackScriptTest(unittest.TestCase):
             if [[ $1 == ps ]]; then
                 if [[ -r .running_app ]]; then echo fake-container; fi
             elif [[ $1 == inspect ]]; then
-                cat .running_app
+                if [[ $3 == *revision* ]]; then
+                    cat .running_app
+                else
+                    read -r health image revision release < .running_app
+                    printf '%s %s %s\n' "$health" "$image" "$release"
+                fi
             elif [[ $1 == exec ]]; then
                 exit 0
             elif [[ $1 == compose ]]; then
@@ -185,6 +190,7 @@ class DeploymentRollbackScriptTest(unittest.TestCase):
             "KNOWN_HOSTS": "test-only",
             "GITHUB_RUN_ATTEMPT": "1",
             "GITHUB_STEP_SUMMARY": str(self.directory / "summary"),
+            "GITHUB_OUTPUT": str(self.directory / "output"),
         }
 
     def write_helper(self, name, body):
@@ -199,6 +205,7 @@ class DeploymentRollbackScriptTest(unittest.TestCase):
     def coordinate(self, action, n, **settings):
         summary = Path(self.env["GITHUB_STEP_SUMMARY"])
         summary.write_text("")
+        Path(self.env["GITHUB_OUTPUT"]).write_text("")
         result = subprocess.run(
             ["bash", "deploy/coordinate.sh", action],
             cwd=ROOT, text=True, capture_output=True,
@@ -232,6 +239,7 @@ class DeploymentRollbackScriptTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("Cloud and Edge verified healthy", summary)
         self.assertIn(self.image(2), summary)
+        self.assertEqual(Path(self.env["GITHUB_OUTPUT"]).read_text(), "edge_failure_recovered=true\n")
         self.verify_state(2)
         cloud_log = (self.directory / "cloud/.deploy-history.log").read_text()
         edge_log = (self.directory / "edge/.deploy-history.log").read_text()

@@ -157,6 +157,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Deploy by digest to Cloud then Edge
+        id: deployment
         env:
           CINEMA_IMAGE: ${{ needs.publish.outputs.image }}
           DEPLOY_KEY: ${{ secrets.CINEMA_DEPLOY_KEY }}
@@ -165,6 +166,11 @@ jobs:
           EDGE_TARGET: ${{ secrets.CINEMA_EDGE_SSH_TARGET }}
           SIMULATE_EDGE_HEALTH_FAILURE: ${{ github.event_name == 'workflow_dispatch' && inputs.simulate_edge_health_failure }}
         run: bash deploy/coordinate.sh deploy
+      - name: Confirm Edge health failure and recovery of both nodes
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.simulate_edge_health_failure == true
+        env:
+          EDGE_FAILURE_RECOVERED: ${{ steps.deployment.outputs.edge_failure_recovered }}
+        run: test "$EDGE_FAILURE_RECOVERED" = true
 
   rollback:
     if: github.event_name == 'workflow_dispatch' && inputs.rollback == true && vars.CINEMA_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'

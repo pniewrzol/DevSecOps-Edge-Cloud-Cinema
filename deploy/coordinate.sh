@@ -103,7 +103,13 @@ if [[ $current_cloud == none && ${SIMULATE_EDGE_HEALTH_FAILURE:-false} == true ]
   echo "The test needs a healthy starting release on both nodes." >&2
   exit 1
 fi
-if deploy_node cloud && deploy_node edge && verify_pair "${requested[@]}"; then
+deploy_status=0
+if deploy_node cloud; then
+  deploy_node edge || deploy_status=$?
+else
+  deploy_status=1
+fi
+if (( deploy_status == 0 )) && verify_pair "${requested[@]}"; then
   if [[ $current_cloud != none ]]; then
     # Update the shared previous release only after both nodes are verified.
     node_state cloud remember "${current[@]}"
@@ -121,4 +127,7 @@ fi
 printf 'Deployment failed for `%s`. Checking recovery of both nodes.\n' \
   "${requested[0]}" >> "$GITHUB_STEP_SUMMARY"
 restore_pair "${current[@]}" || exit 2
+if (( deploy_status == 10 )) && [[ ${SIMULATE_EDGE_HEALTH_FAILURE:-false} == true ]]; then
+  printf 'edge_failure_recovered=true\n' >> "$GITHUB_OUTPUT"
+fi
 exit 1

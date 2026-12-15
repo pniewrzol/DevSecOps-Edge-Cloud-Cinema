@@ -27,11 +27,25 @@ fi
 
 if ! apply_compose "$temporary" "$wait_timeout"; then
   audit_log deploy failed
+  failure_code=1
+  if [[ ${CINEMA_TEST_EDGE_HEALTH_FAILURE:-0} == 1 ]]; then
+    # Distinguish the demo health failure from errors before the candidate container started.
+    container=$(node_app -q || true)
+    observed=""
+    if [[ -n $container ]]; then
+      observed=$(docker inspect --format '{{.State.Health.Status}} {{.Config.Image}} {{index .Config.Labels "project.cinema.release"}}' "$container" || true)
+    fi
+    if [[ $observed == "starting $CINEMA_IMAGE $CINEMA_RELEASE" ||
+          $observed == "unhealthy $CINEMA_IMAGE $CINEMA_RELEASE" ]]; then
+      audit_log deploy simulated_edge_health_failure
+      failure_code=10
+    fi
+  fi
   if (( ${#previous[@]} > 0 )); then
     if restore_record auto_rollback "${previous[@]}"; then
       printf 'role=%s status=rolled_back restored_release=%s image=%s\n' \
         "$role" "$CINEMA_RELEASE" "$CINEMA_IMAGE" >&2
-      exit 1
+      exit "$failure_code"
     fi
     echo "Automatic rollback failed on role=$role" >&2
   else
