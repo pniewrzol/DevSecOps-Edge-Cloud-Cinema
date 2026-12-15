@@ -6,6 +6,7 @@ services:
       CINEMA_CLOUD_URL: ${CINEMA_CLOUD_URL:?Set CINEMA_CLOUD_URL}
       CINEMA_RELEASE: ${CINEMA_RELEASE:-local}
       CINEMA_REVISION: ${CINEMA_REVISION:-local}
+      CINEMA_TEST_EDGE_HEALTH_FAILURE: ${CINEMA_TEST_EDGE_HEALTH_FAILURE:-0}
       METRICS_TOKEN: ${METRICS_TOKEN:-}
       NO_PROXY: "*"
       no_proxy: "*"
@@ -15,7 +16,7 @@ services:
     volumes:
       - edge-cache:/app/instance
     healthcheck:
-      test: ["CMD", "python", "-c", "import json, urllib.request; data = json.load(urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)); raise SystemExit(data != {'status': 'ok', 'role': 'edge'})"]
+      test: ["CMD", "python", "-c", "import json, os, urllib.request; sys_failure = os.getenv('CINEMA_TEST_EDGE_HEALTH_FAILURE') == '1'; data = json.load(urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)); raise SystemExit(sys_failure or data != {'status': 'ok', 'role': 'edge'})"]
       interval: 5s
       timeout: 4s
       retries: 12

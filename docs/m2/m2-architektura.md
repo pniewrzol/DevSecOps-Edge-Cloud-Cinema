@@ -54,7 +54,7 @@ Widz wybiera seans, odczytuje plan miejsc i zatwierdza wybór. Cloud sprawdza po
 
 ## Wydanie aplikacji
 
-W M3 potok wdraża na oba węzły obraz wskazany tym samym digestem, z konfiguracją odpowiadającą roli WWW/API albo kiosku. Aplikacja udostępnia `/health`. Baza rezerwacji jest przechowywana osobno od kontenera aplikacji. Rollback jest zaplanowany na M5. Cofnięcie obrazu ma zachować dane, a zmiany schematu muszą działać z poprzednią wersją aplikacji podczas wdrożenia. Automatyczne wdrożenie aktualizuje i sprawdza najpierw Cloud, następnie Edge. Wydania są wykonywane pojedynczo. Błąd kontroli zdrowia zatrzymuje zadanie wdrożeniowe. W M5 planujemy sprawdzić przywrócenie poprzedniego obrazu na już zmienionych węzłach i ponowną kontrolę zdrowia. Log wydania zapisuje digest, wersję kodu i wynik kontroli.
+W M3 potok wdraża na oba węzły obraz wskazany tym samym digestem, z konfiguracją odpowiadającą roli WWW/API albo kiosku. Aplikacja udostępnia `/health`. Baza rezerwacji jest przechowywana osobno od kontenera aplikacji. W M5 wdrożono mechanizm rollbacku w `deploy/release.sh`, `deploy/rollback.sh` oraz `.github/workflows/release.yml`: przed aktualizacją zapisywany jest poprzedni stan (`.release.prev.env` i `compose.<rola>.prev.yaml`), błąd zdrowia cofa zmianę na dotkniętych węzłach (w tym przywraca Cloud po błędzie Edge), a dane w PostgreSQL pozostają nienaruszone. Zmiany schematu muszą działać z poprzednią wersją aplikacji podczas wdrożenia. Ślad audytowy zapisuje się w `.deploy-history.log` oraz w podsumowaniu przebiegu GitHub Actions. [Testy i rollback M5](../m5/m5-testy-i-odpornosc.md)
 
 ## Monitoring i AI
 

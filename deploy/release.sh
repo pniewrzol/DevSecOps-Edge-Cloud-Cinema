@@ -1,41 +1,64 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if ! declare -F release_state >/dev/null; then
+  source "$(dirname -- "${BASH_SOURCE[0]}")/release-state.sh"
+fi
 
-role=$1
-image=$2
-revision=$3
-release=$4
+release_state "$1"
+shift
+valid_release "$@" || { echo "Expected a pinned image, revision and release ID." >&2; exit 1; }
+requested=("$@")
+previous=()
+if [[ -r .release.env ]]; then
+  record_current || { echo "Cannot confirm current healthy release on $role." >&2; exit 1; }
+  previous=("$saved_image" "$saved_revision" "$saved_release")
+fi
 
-case "$role" in
-  cloud|edge) ;;
-  *) echo "Invalid deployment target" >&2; exit 1 ;;
-esac
-[[ $image =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]]
-[[ $revision =~ ^[0-9a-f]{40}$ ]]
-[[ $release =~ ^[0-9]+-[0-9]+$ ]]
-
-umask 077
-cd /opt/cinema
-test -r .env
-exec 9>.deploy.lock
-flock -w 120 9
-
-export CINEMA_IMAGE="$image" CINEMA_REVISION="$revision" CINEMA_RELEASE="$release"
-compose_file="compose.$role.yaml"
+release_env "${requested[@]}"
 temporary=$(mktemp .deploy.XXXXXX)
 trap 'rm -f -- "$temporary"' EXIT
 printf '%s\n' "$CINEMA_COMPOSE" > "$temporary"
-docker compose --env-file .env -f "$temporary" config --quiet
-docker compose --env-file .env -f "$temporary" pull app
-mv -- "$temporary" "$compose_file"
 
-compose=(docker compose --env-file .env -f "$compose_file")
-"${compose[@]}" up -d --wait --wait-timeout 120
-container=$("${compose[@]}" ps -q app)
-running=$(docker inspect --format '{{.Config.Image}}' "$container")
-[[ $running == "$image" ]]
+wait_timeout=120
+if [[ ${CINEMA_TEST_EDGE_HEALTH_FAILURE:-0} == 1 ]]; then
+  [[ $role == edge ]] || exit 1
+  wait_timeout=20
+fi
 
-temporary=$(mktemp .deploy.XXXXXX)
-printf 'CINEMA_IMAGE=%s\nCINEMA_REVISION=%s\nCINEMA_RELEASE=%s\n' "$image" "$revision" "$release" > "$temporary"
-mv -- "$temporary" .release.env
-printf 'role=%s release=%s revision=%s image=%s health=ok\n' "$role" "$release" "$revision" "$running"
+if ! apply_compose "$temporary" "$wait_timeout"; then
+  audit_log deploy failed
+  failure_code=1
+  if [[ ${CINEMA_TEST_EDGE_HEALTH_FAILURE:-0} == 1 ]]; then
+    # Distinguish the demo health failure from errors before the candidate container started.
+    container=$(node_app -q || true)
+    observed=""
+    if [[ -n $container ]]; then
+      observed=$(docker inspect --format '{{.State.Health.Status}} {{.Config.Image}} {{index .Config.Labels "project.cinema.release"}}' "$container" || true)
+    fi
+    if [[ $observed == "starting $CINEMA_IMAGE $CINEMA_RELEASE" ||
+          $observed == "unhealthy $CINEMA_IMAGE $CINEMA_RELEASE" ]]; then
+      audit_log deploy simulated_edge_health_failure
+      failure_code=10
+    fi
+  fi
+  if (( ${#previous[@]} > 0 )); then
+    if restore_record auto_rollback "${previous[@]}"; then
+      printf 'role=%s status=rolled_back restored_release=%s image=%s\n' \
+        "$role" "$CINEMA_RELEASE" "$CINEMA_IMAGE" >&2
+      exit "$failure_code"
+    fi
+    echo "Automatic rollback failed on role=$role" >&2
+  else
+    echo "No healthy release available for rollback on role=$role" >&2
+  fi
+  exit 2
+fi
+
+write_current
+record_current
+if [[ ${CINEMA_COORDINATED:-false} != true ]] && (( ${#previous[@]} > 0 )); then
+  remember_release "${previous[@]}"
+fi
+audit_log deploy ok
+printf 'role=%s release=%s revision=%s image=%s health=ok\n' \
+  "$role" "$CINEMA_RELEASE" "$CINEMA_REVISION" "$CINEMA_IMAGE"
