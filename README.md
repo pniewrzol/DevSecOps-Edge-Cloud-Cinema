@@ -3,7 +3,7 @@
 Projekt WSTI PZBI, temat 04 „DevSecOps: bezpieczne wdrażanie aplikacji Edge–Cloud”.
 Budujemy proces bezpiecznego wydawania systemu rezerwacji miejsc w fikcyjnym kinie. Na `main` jest działająca aplikacja rezerwacji i jej testy. M3 zamknięto 8 grudnia 2026 r. Strona i API działają z PostgreSQL na VM Cloud, a kiosk na VM Edge. GitHub Actions buduje, sprawdza, publikuje i wdraża ten sam obraz na obie VM. [Wyniki odbioru M3](docs/m3/m3-plan-prac.md#stan-na-8-grudnia-2026-r).
 
-M4 zamknęliśmy 11 grudnia 2026 r. Na Proxmoxie sprawdziliśmy, że alert o utracie metryk Edge pojawia się po odłączeniu tunelu i ustępuje po jego przywróceniu. Potwierdziliśmy też kolejne oceny modelu na Cloud. W M5 przygotujemy i przetestujemy powrót do poprzedniego obrazu. [Wyniki odbioru M4](docs/m4/m4-monitoring-i-ai.md#odbiór-m4--11-grudnia-2026-r) · [Backlog](docs/m2/m2-backlog.md)
+M4 zamknęliśmy 11 grudnia 2026 r. Na Proxmoxie sprawdziliśmy, że alert o utracie metryk Edge pojawia się po odłączeniu tunelu i ustępuje po jego przywróceniu. Potwierdziliśmy też kolejne oceny modelu na Cloud. W ramach M5 przygotowaliśmy automatyczny i ręczny rollback (`deploy/rollback.sh`, `.github/workflows/release.yml`), testy odporności i odmowy dostępu oraz listę usterek; próba na docelowych VM przed odbiorem 15 stycznia 2027 r. [Wyniki odbioru M4](docs/m4/m4-monitoring-i-ai.md#odbiór-m4--11-grudnia-2026-r) · [Testy i rollback M5](docs/m5/m5-testy-i-odpornosc.md) · [Backlog](docs/m2/m2-backlog.md)
 
 [Opis projektu prostymi słowami](docs/opis-projektu.md)
 
@@ -13,6 +13,7 @@ M4 zamknęliśmy 11 grudnia 2026 r. Na Proxmoxie sprawdziliśmy, że alert o utr
 | M2 | [Architektura i przepływ danych](docs/m2/m2-architektura.md) · [Model zagrożeń](docs/m2/m2-model-zagrozen.md) · [Backlog](docs/m2/m2-backlog.md) · [Dowód wykonalności](docs/m2/m2-dowod-wykonalnosci.md) |
 | M3 | [Plan prac i podział zadań](docs/m3/m3-plan-prac.md) · [Infrastruktura demonstracyjna](docs/m3/m3-infrastruktura.md) · [Wdrożenie Cloud i Edge](docs/m3/m3-wdrozenie.md) |
 | M4 | [Monitoring i ocena AI](docs/m4/m4-monitoring-i-ai.md) |
+| M5 | [Testy, odporność i rollback](docs/m5/m5-testy-i-odpornosc.md) |
 | Praca zespołu | [Dziennik decyzji i raport postępu](docs/dziennik-decyzji.md) |
 
 Dokumenty etapów trzymamy w `docs/mN/` i nazywamy `mN-nazwa-dokumentu.md`. Używamy małych liter, myślników i nazw bez polskich znaków. Kod próby jest w `poc/`. Numery zadań mają format `KINO-01`. Gałąź robocza może mieć nazwę `kino-01-repertuar`. Każde zadanie ma właściciela, kryterium odbioru i przegląd drugiej osoby. Przed spotkaniami aktualizujemy backlog i dziennik decyzji oraz udostępniamy materiały do przeglądu.

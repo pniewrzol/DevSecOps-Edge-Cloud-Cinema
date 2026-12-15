@@ -7,6 +7,7 @@
 | Proxmox, dwie VM Debian, CHR i WireGuard | CHR rozdziela podsieci, a WireGuard łączy Debiany. Patryk przygotowuje infrastrukturę, Kamil automatyzuje wdrożenie. |
 | SBOM i wdrożenie po digescie | Wiemy, jakie zależności ma badany obraz i jaki obraz rzeczywiście działa. |
 | Detekcja anomalii wdrożeń na Cloud | Isolation Forest porównujemy z prostą regułą. OpenRouter może opcjonalnie opisać alert na podstawie zbiorczych metryk. |
+| Automatyczny rollback i ślad `.deploy-history.log` | Przed wdrożeniem zapisujemy `.release.prev.env` i `compose.<rola>.prev.yaml`. Błąd zdrowia na Cloud lub Edge cofa zmienione węzły do poprzedniego digestu z zachowaniem danych PostgreSQL. |
 
 ## Raport postępu M1 → M2
 
@@ -32,3 +33,7 @@ Na Cloud uruchomiliśmy Prometheusa, Grafanę i eksporter AI. Prometheus odczytu
 ## Zamknięcie M4 · 11 grudnia 2026 r.
 
 Na VM Edge zatrzymaliśmy WireGuard. Kiosk pokazał zapisany repertuar, a alert w Prometheusie przeszedł do `Firing`. Po przywróceniu tunelu alert ustąpił, Edge wrócił do `UP`, a kiosk znów wyświetlił plan miejsc. Wykres w Prometheusie potwierdził kolejne oceny AI na Cloud. Sprawdziliśmy też poprawiony wykres błędów 5xx w Grafanie. Następny etap to próba cofnięcia wadliwego wdrożenia i sprawdzenie odmowy dostępu. [Wyniki M4](m4/m4-monitoring-i-ai.md#odbiór-m4--11-grudnia-2026-r) · [Backlog](m2/m2-backlog.md)
+
+## Postęp M5 · 15 grudnia 2026 r.
+
+Przygotowaliśmy mechanizm automatycznego i ręcznego rollbacku (`deploy/release.sh`, `deploy/rollback.sh`, zadanie `rollback` oraz wycofanie Cloud przy błędzie Edge w `.github/workflows/release.yml`), testy odporności i odmowy dostępu (`tests/test_m5_resilience.py`, `tests/smoke-rollback.sh`) oraz dokumentację testów i listę usterek. Do odbioru M5 (15.01) pozostaje wykonanie próbnego rollbacku i kontrolowanej blokady bezpośrednio w GitHub Actions na VM Proxmoxa. [Plan i dowody M5](m5/m5-testy-i-odpornosc.md) · [Backlog](m2/m2-backlog.md)
