@@ -59,9 +59,16 @@ class MonitoringConfigSecurityTest(unittest.TestCase):
         dashboard = json.loads(dashboard_path.read_text(encoding="utf-8"))
         self.assertEqual(dashboard["uid"], "cinema-devsecops-m4")
         self.assertFalse(dashboard["editable"])
+
+        def all_panels(panels):
+            for panel in panels:
+                yield panel
+                yield from all_panels(panel.get("panels", []))
+
+        panels = list(all_panels(dashboard["panels"]))
         panel_exprs = [
             target["expr"]
-            for panel in dashboard["panels"]
+            for panel in panels
             for target in panel.get("targets", [])
             if "expr" in target
         ]
@@ -71,7 +78,7 @@ class MonitoringConfigSecurityTest(unittest.TestCase):
         self.assertIn("cinema_http_requests_total", joined)
         self.assertIn("cinema_metrics_auth_failures_total", joined)
         self.assertIn("cinema_ai_anomaly_detected", joined)
-        for panel in dashboard["panels"]:
+        for panel in panels:
             if "datasource" in panel:
                 self.assertEqual(panel["datasource"]["uid"], "cinema-prometheus")
 
