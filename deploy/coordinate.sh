@@ -34,6 +34,12 @@ node_state() {
   } | ssh_node "$@"
 }
 
+monitoring_event() {
+  if ! node_state cloud record-event "$1" "$2" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"; then
+    echo "::warning::Could not record monitoring event $1 for release $2."
+  fi
+}
+
 deploy_node() {
   local node=$1 fail_health=0
   if [[ $node == edge && ${SIMULATE_EDGE_HEALTH_FAILURE:-false} == true ]]; then
@@ -90,6 +96,7 @@ if [[ $mode == rollback ]]; then
   [[ ${#requested[@]} == 3 ]]
   valid_release "${requested[@]}"
   if restore_pair "${requested[@]}"; then
+    monitoring_event rollback_completed "${requested[2]}"
     exit 0
   fi
   printf 'Requested rollback failed. Restoring the starting release on both nodes.\n' >> "$GITHUB_STEP_SUMMARY"
@@ -104,6 +111,7 @@ if [[ $current_cloud == none && ${SIMULATE_EDGE_HEALTH_FAILURE:-false} == true ]
   exit 1
 fi
 deploy_status=0
+monitoring_event deploy_started "${requested[2]}"
 if deploy_node cloud; then
   deploy_node edge || deploy_status=$?
 else
@@ -127,6 +135,7 @@ fi
 printf 'Deployment failed for `%s`. Checking recovery of both nodes.\n' \
   "${requested[0]}" >> "$GITHUB_STEP_SUMMARY"
 restore_pair "${current[@]}" || exit 2
+monitoring_event rollback_completed "${current[2]}"
 if (( deploy_status == 10 )) && [[ ${SIMULATE_EDGE_HEALTH_FAILURE:-false} == true ]]; then
   printf 'edge_failure_recovered=true\n' >> "$GITHUB_OUTPUT"
 fi

@@ -37,6 +37,11 @@ case "${1:-previous}" in
     shift
     remember_release "$@"
     ;;
+  record-event)
+    shift
+    [[ $# == 4 ]]
+    record_monitoring_event "$@"
+    ;;
   restore)
     shift
     restore_record coordinated_rollback "$@"

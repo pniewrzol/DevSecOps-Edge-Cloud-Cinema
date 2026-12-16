@@ -17,6 +17,7 @@ import re
 import secrets
 import threading
 import time
+from collections import deque
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,6 +31,9 @@ from ai.evaluate import run_evaluation
 from ai.isolation_forest import IsolationForest
 
 SAFE_LABEL_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+DEPLOY_EVENT_RE = re.compile(
+    r"([0-9]{10}) (deploy_started|rollback_completed) ([0-9]+-[0-9]+) ([0-9]+) ([0-9]+)"
+)
 ALLOWED_OPENROUTER_HOST = "openrouter.ai"
 DEFAULT_OPENROUTER_MODEL = "deepseek/deepseek-v4-flash"
 OPENROUTER_SUMMARY_INTERVAL_SECONDS = 15 * 60
@@ -46,6 +50,29 @@ def _safe_label(value: Any, default: str = "unknown") -> str:
     if isinstance(value, str) and SAFE_LABEL_RE.fullmatch(value):
         return value
     return default
+
+
+def deploy_event_metrics(path: Path) -> list[str]:
+    try:
+        with path.open(encoding="utf-8", errors="replace") as events:
+            recent = deque(events, maxlen=128)
+    except FileNotFoundError:
+        return []
+    except OSError as exc:
+        _emit_log(logging.WARNING, "deploy_events_unavailable", reason=type(exc).__name__)
+        return []
+
+    timestamps = {}
+    for line in recent:
+        match = DEPLOY_EVENT_RE.fullmatch(line.rstrip("\n"))
+        if match:
+            timestamp, event, release, run, attempt = match.groups()
+            timestamps[event, release, run, attempt] = timestamp
+    return [
+        f'cinema_deploy_event_timestamp_seconds{{event="{event}",release="{release}",'
+        f'run_id="{run}",attempt="{attempt}"}} {timestamp}'
+        for (event, release, run, attempt), timestamp in timestamps.items()
+    ]
 
 
 def _emit_log(level: int, event: str, **fields: Any) -> None:
@@ -142,6 +169,8 @@ class AIState:
         self._latest_summaries: dict[str, tuple[str, float]] = {}
         self.auth_failures = 0
         self.last_evaluated_ts = 0.0
+        events_path = os.getenv("CINEMA_DEPLOY_EVENTS_FILE")
+        self.deploy_events_file = Path(events_path) if events_path else None
 
     @staticmethod
     def _default_role_state() -> dict[str, Any]:
@@ -289,6 +318,12 @@ class AIState:
                     f'cinema_ai_latest_summary_timestamp_seconds{{target_role="{role}",'
                     f'model={model_label},summary={summary_label}}} {timestamp:.3f}'
                 )
+        if self.deploy_events_file is not None:
+            lines.extend([
+                "# HELP cinema_deploy_event_timestamp_seconds Time of a CI deployment or verified rollback.",
+                "# TYPE cinema_deploy_event_timestamp_seconds gauge",
+                *deploy_event_metrics(self.deploy_events_file),
+            ])
         return "\n".join(lines) + "\n"
 
 

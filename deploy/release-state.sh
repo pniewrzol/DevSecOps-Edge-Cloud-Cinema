@@ -48,6 +48,18 @@ audit_log() {
     "$CINEMA_REVISION" "$CINEMA_IMAGE" >> .deploy-history.log
 }
 
+record_monitoring_event() {
+  local event=$1 release=$2 run=$3 attempt=$4
+  case "$event" in deploy_started|rollback_completed) ;; *) return 1 ;; esac
+  [[ $role == cloud && $release =~ ^[0-9]+-[0-9]+$ && $run =~ ^[0-9]+$ && $attempt =~ ^[0-9]+$ ]] ||
+    return 1
+  local directory=.monitoring-events
+  mkdir -p -m 0755 "$directory" &&
+    touch "$directory/events" &&
+    chmod 0644 "$directory/events" &&
+    printf '%s %s %s %s %s\n' "$(date -u +%s)" "$event" "$release" "$run" "$attempt" >> "$directory/events"
+}
+
 node_app() {
   docker ps "$1" --filter "label=com.docker.compose.project=cinema-$role" \
     --filter label=com.docker.compose.service=app

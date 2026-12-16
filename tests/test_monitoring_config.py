@@ -38,7 +38,7 @@ class MonitoringConfigSecurityTest(unittest.TestCase):
         self.assertNotIn(":latest", compose)
         self.assertNotIn("--web.enable-lifecycle", compose)
         self.assertNotIn("--web.enable-admin-api", compose)
-        self.assertEqual(compose.count("read_only: true"), 4)
+        self.assertEqual(len(re.findall(r"^    read_only: true$", compose, re.MULTILINE)), 4)
         self.assertEqual(compose.count("no-new-privileges:true"), 4)
         self.assertEqual(compose.count("- ALL"), 4)
         self.assertIn("ai-exporter:", compose)

@@ -4,6 +4,10 @@ set -euo pipefail
 
 temp_dir=$(mktemp -d)
 export METRICS_TOKEN_FILE="$temp_dir/metrics_token"
+export CINEMA_DEPLOY_EVENTS_DIR="$temp_dir/events"
+mkdir -m 0755 "$CINEMA_DEPLOY_EVENTS_DIR"
+printf '%s deploy_started 42-1 42 1\n' "$(date -u +%s)" > "$CINEMA_DEPLOY_EVENTS_DIR/events"
+chmod 0444 "$CINEMA_DEPLOY_EVENTS_DIR/events"
 export GRAFANA_ADMIN_USER=cinema_test
 export GRAFANA_ADMIN_PASSWORD
 GRAFANA_ADMIN_PASSWORD=$(python -c 'import secrets; print(secrets.token_urlsafe(24))')
@@ -22,6 +26,8 @@ cleanup() {
   fi
   "${monitoring[@]}" down -v || true
   rm -f -- "$METRICS_TOKEN_FILE"
+  rm -f -- "$CINEMA_DEPLOY_EVENTS_DIR/events"
+  rmdir -- "$CINEMA_DEPLOY_EVENTS_DIR"
   rmdir -- "$temp_dir"
 }
 trap cleanup EXIT
@@ -61,7 +67,7 @@ import time
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-query = urlencode({"query": 'cinema_ai_model_info or probe_success{job="cinema-wireguard"}'})
+query = urlencode({"query": 'cinema_ai_model_info or probe_success{job="cinema-wireguard"} or cinema_deploy_event_timestamp_seconds'})
 url = f"http://prometheus:9090/api/v1/query?{query}"
 for _ in range(25):
     with urlopen(url, timeout=4) as response:
@@ -71,11 +77,15 @@ for _ in range(25):
         row["metric"].get("__name__") == "probe_success" and row["value"][1] == "1"
         for row in rows
     )
-    if ai_ready and ping_ready:
+    event_ready = any(
+        row["metric"].get("event") == "deploy_started" and row["metric"].get("run_id") == "42"
+        for row in rows
+    )
+    if ai_ready and ping_ready and event_ready:
         break
     time.sleep(2)
 else:
-    raise SystemExit("Brak metryk modelu AI lub udanego pomiaru ICMP.")
+    raise SystemExit("Brak metryk modelu AI, zdarzenia wdrożenia lub udanego pomiaru ICMP.")
 PY
 
 curl -fsS --noproxy 127.0.0.1 --user "$GRAFANA_ADMIN_USER:$GRAFANA_ADMIN_PASSWORD" \

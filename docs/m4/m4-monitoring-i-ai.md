@@ -24,9 +24,10 @@ Próbę odłączenia Edge obsługuje alert dostępności Prometheusa. Ocenę mod
 1. Ustaw ten sam losowy `METRICS_TOKEN` w pliku `/opt/cinema/.env` obu VM. Na Edge ustaw też `CINEMA_EDGE_WIREGUARD_BIND` na adres Edge w tunelu. Po wdrożeniu nowego obrazu sprawdź, czy `/metrics` bez tokenu zwraca 401.
 2. Na Cloud przygotuj plik tokenu Prometheusa przy pomocy `monitoring/prepare-secrets.sh` uruchomionego jako root z tym samym `METRICS_TOKEN`. Na standardowym Docker Engine skrypt zapisuje plik z prawami `0400` dla UID 65534 używanego przez Prometheus i AI. Przy mapowaniu UID dopasuj właściciela pliku do mapowania na hoście. Tokeny i hasła zostają na VM.
 3. W lokalnym pliku `monitoring/monitoring.env` na Cloud ustaw `MONITORING_CLOUD_HOST` na adres Cloud osiągalny z kontenera Prometheusa, `MONITORING_EDGE_WG_HOST` na adres Edge w WireGuard oraz `GRAFANA_ADMIN_PASSWORD` na osobne hasło. Jeśli plik tokenu jest gdzie indziej, wpisz jego ścieżkę bezwzględną w `METRICS_TOKEN_FILE`. Sprawdź, czy Cloud może odczytywać metryki Edge po tunelu na TCP 5001.
-4. Z katalogu repozytorium uruchom zestaw. Pliki konfiguracji Prometheusa i Grafany w repozytorium muszą być czytelne dla użytkowników tych kontenerów. Domyślne porty Grafany i Prometheusa są dostępne lokalnie na Cloud. Do przeglądania panelu z innej maszyny użyj tunelu SSH albo uzgodnionego dostępu administracyjnego.
+4. Z katalogu repozytorium uruchom zestaw. Katalog zdarzeń musi istnieć na Cloud i być zapisywalny dla konta wdrożeniowego. Pliki konfiguracji Prometheusa i Grafany muszą być czytelne dla użytkowników tych kontenerów. Domyślne porty Grafany i Prometheusa są dostępne lokalnie na Cloud. Do przeglądania panelu z innej maszyny użyj tunelu SSH albo uzgodnionego dostępu administracyjnego.
 
 ```bash
+install -d -m 0755 /opt/cinema/.monitoring-events
 docker compose --env-file monitoring/monitoring.env -f deploy/compose.monitoring.yaml up -d --build --wait
 docker compose --env-file monitoring/monitoring.env -f deploy/compose.monitoring.yaml ps
 ```
@@ -83,6 +84,21 @@ Panel **Ostatnie opisy anomalii (OpenRouter)** pokazuje węzeł, model, czas i o
 ### Próba na Proxmoxie · 12 grudnia 2026 r.
 
 Podczas kontrolowanej przerwy w dostępie kiosku do API Cloud Prometheus nadal zbierał metryki Edge. Kiosk zwracał błędy `5xx`, a w Grafanie pojawiły się stan **ANOMALIA** i alerty `EdgeCloudApiOffline` oraz `AIAnomalyDetected`. Panel opisów pokazał wpis dla `edge` wygenerowany przez `deepseek/deepseek-v4-flash`. W chwili oceny opis wskazywał ok. 76% błędów `5xx` i wynik anomalii 0,676. Próba potwierdza przepływ od detekcji na Cloud do wyświetlenia opisu w Grafanie.
+
+## Znaczniki wydań i porównanie AI
+
+Na wykresie **Odsetek odpowiedzi 5xx** niebieski znacznik pokazuje rozpoczęcie wdrożenia. Fioletowy pojawia się po rollbacku, gdy potok potwierdzi zdrowe aplikacje na obu VM i dostęp kiosku do repertuaru. Po najechaniu na znacznik widać wydanie oraz link do konkretnej próby w Actions. Znaczniki obejmują przebiegi korzystające z nowego skryptu. Starsze wydania nadal widać na osi **Wersje Cloud i Edge**.
+
+W sekcji **Detekcja i opis anomalii** tabela pokazuje osobno decyzję Isolation Forest i decyzję prostej reguły dla Cloud i Edge. Prosta reguła oznacza przekroczenie p95 powyżej 500 ms albo odsetka 5xx powyżej 5%. Panel **Ostatnia ocena AI** pokazuje czas ostatniej oceny zapisanej przez eksporter. Opis z OpenRoutera ma w swojej tabeli osobną godzinę.
+
+Na istniejącej VM Cloud pobierz aktualny `main`, przygotuj katalog zdarzeń z konta używanego do wdrożeń i odtwórz eksporter oraz Grafanę:
+
+```bash
+git pull --ff-only origin main &&
+install -d -m 0755 /opt/cinema/.monitoring-events &&
+docker compose --env-file monitoring/monitoring.env -f deploy/compose.monitoring.yaml \
+  up -d --build --no-deps --force-recreate --wait ai-exporter grafana
+```
 
 ## Ocena modelu
 

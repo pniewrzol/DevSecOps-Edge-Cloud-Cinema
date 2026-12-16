@@ -251,6 +251,14 @@ class DeploymentRollbackScriptTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(self.image(1), summary)
         self.verify_state(1)
+        events = (self.directory / "cloud/.monitoring-events/events").read_text().splitlines()
+        self.assertEqual([event.split()[1:] for event in events], [
+            ["deploy_started", "1-1", "1", "1"],
+            ["deploy_started", "2-1", "2", "1"],
+            ["deploy_started", "3-1", "3", "1"],
+            ["rollback_completed", "2-1", "3", "1"],
+            ["rollback_completed", "1-1", "4", "1"],
+        ])
 
     def test_lost_edge_connection_is_reported_as_incomplete(self):
         self.deploy_successfully(1)
@@ -259,6 +267,8 @@ class DeploymentRollbackScriptTest(unittest.TestCase):
         self.assertIn("Rollback incomplete", summary)
         self.assertNotIn("verified healthy", summary)
         self.verify_state(1)
+        events = (self.directory / "cloud/.monitoring-events/events").read_text()
+        self.assertNotIn("rollback_completed", events)
 
     def test_mismatched_previous_releases_stop_before_rollback(self):
         self.deploy_successfully(1)
