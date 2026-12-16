@@ -8,6 +8,8 @@ export GRAFANA_ADMIN_USER=cinema_test
 export GRAFANA_ADMIN_PASSWORD
 GRAFANA_ADMIN_PASSWORD=$(python -c 'import secrets; print(secrets.token_urlsafe(24))')
 export MONITORING_PROMETHEUS_BIND=127.0.0.1 MONITORING_GRAFANA_BIND=127.0.0.1
+# The exporter probes its own loopback in this isolated test project.
+export MONITORING_EDGE_WG_HOST=127.0.0.1
 python -c 'import secrets; print(secrets.token_urlsafe(24), end="")' > "$METRICS_TOKEN_FILE"
 # Disposable fixture. The real deployment restricts reading to the service UID.
 chmod 0444 "$METRICS_TOKEN_FILE"
@@ -59,16 +61,21 @@ import time
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-query = urlencode({"query": "cinema_ai_model_info"})
+query = urlencode({"query": 'cinema_ai_model_info or probe_success{job="cinema-wireguard"}'})
 url = f"http://prometheus:9090/api/v1/query?{query}"
 for _ in range(25):
     with urlopen(url, timeout=4) as response:
         rows = json.load(response)["data"]["result"]
-    if any(row["metric"].get("algorithm") == "isolation_forest" for row in rows):
+    ai_ready = any(row["metric"].get("algorithm") == "isolation_forest" for row in rows)
+    ping_ready = any(
+        row["metric"].get("__name__") == "probe_success" and row["value"][1] == "1"
+        for row in rows
+    )
+    if ai_ready and ping_ready:
         break
     time.sleep(2)
 else:
-    raise SystemExit("Prometheus nie odczytał metryk działającego eksportera AI.")
+    raise SystemExit("Brak metryk modelu AI lub udanego pomiaru ICMP.")
 PY
 
 curl -fsS --noproxy 127.0.0.1 --user "$GRAFANA_ADMIN_USER:$GRAFANA_ADMIN_PASSWORD" \

@@ -10,19 +10,19 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 6,
+  "version": 7,
   "refresh": "10s",
   "editable": false,
   "graphTooltip": 1,
   "time": {
-    "from": "now-30m",
+    "from": "now-1h",
     "to": "now"
   },
   "panels": [
     {
       "id": 1,
       "type": "row",
-      "title": "Topologia i stan infrastruktury: Cloud ↔ Edge",
+      "title": "Stan infrastruktury i aplikacji",
       "gridPos": {
         "h": 1,
         "w": 24,
@@ -91,8 +91,8 @@
         },
         {
           "refId": "G",
-          "expr": "1000 * histogram_quantile(0.95, sum by (le) (rate(cinema_http_request_duration_seconds_bucket{role=\"edge\"}[2m]))) >= 0",
-          "legendFormat": "edge_p95_ms",
+          "expr": "max(probe_success{job=\"cinema-wireguard\"} and on (job, instance) (up{job=\"cinema-wireguard\"} == 1)) or vector(-1)",
+          "legendFormat": "wg_probe",
           "instant": true,
           "range": false
         }
@@ -122,9 +122,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 110,
+                "left": 42,
                 "top": 42,
-                "width": 284,
+                "width": 241,
                 "height": 108
               },
               "background": {
@@ -165,7 +165,7 @@
                   "path": "straight",
                   "color": {
                     "fixed": "#22c55e",
-                    "field": "edge_online"
+                    "field": "wg_probe"
                   },
                   "size": {
                     "fixed": 2.5,
@@ -187,9 +187,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 126,
+                "left": 55,
                 "top": 82,
-                "width": 28,
+                "width": 24,
                 "height": 28
               },
               "background": {
@@ -223,9 +223,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 164,
+                "left": 87,
                 "top": 56,
-                "width": 174,
+                "width": 148,
                 "height": 22
               },
               "background": {
@@ -249,7 +249,7 @@
                 "size": 13,
                 "text": {
                   "mode": "fixed",
-                  "fixed": "CHMURA / CLOUD (Scrape)"
+                  "fixed": "Cloud · metryki"
                 }
               },
               "connections": []
@@ -262,9 +262,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 164,
+                "left": 87,
                 "top": 83,
-                "width": 172,
+                "width": 146,
                 "height": 18
               },
               "background": {
@@ -301,9 +301,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 164,
+                "left": 87,
                 "top": 104,
-                "width": 172,
+                "width": 146,
                 "height": 18
               },
               "background": {
@@ -340,9 +340,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 338,
+                "left": 235,
                 "top": 83,
-                "width": 44,
+                "width": 37,
                 "height": 26
               },
               "background": {
@@ -381,9 +381,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 436,
+                "left": 319,
                 "top": 54,
-                "width": 222,
+                "width": 189,
                 "height": 20
               },
               "background": {
@@ -407,7 +407,7 @@
                 "size": 11,
                 "text": {
                   "mode": "fixed",
-                  "fixed": "WireGuard Tunnel: Edge ↔ Cloud"
+                  "fixed": "WireGuard · ping do Edge"
                 }
               },
               "connections": []
@@ -420,22 +420,22 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 440,
+                "left": 322,
                 "top": 83,
-                "width": 214,
+                "width": 182,
                 "height": 26
               },
               "background": {
                 "color": {
-                  "fixed": "#14532d",
-                  "field": "edge_online"
+                  "fixed": "#475569",
+                  "field": "wg_probe"
                 }
               },
               "border": {
                 "width": 1.5,
                 "color": {
-                  "fixed": "#22c55e",
-                  "field": "edge_online"
+                  "fixed": "#475569",
+                  "field": "wg_probe"
                 },
                 "radius": 13
               },
@@ -448,7 +448,7 @@
                 "size": 11,
                 "text": {
                   "mode": "field",
-                  "field": "edge_online",
+                  "field": "wg_probe",
                   "fixed": "—"
                 }
               },
@@ -466,7 +466,7 @@
                   "path": "straight",
                   "color": {
                     "fixed": "#22c55e",
-                    "field": "edge_online"
+                    "field": "wg_probe"
                   },
                   "size": {
                     "fixed": 2.5,
@@ -481,17 +481,17 @@
               ]
             },
             {
-              "name": "wg-lock-icon",
-              "type": "icon",
+              "name": "api-label",
+              "type": "text",
               "constraint": {
                 "horizontal": "left",
                 "vertical": "top"
               },
               "placement": {
-                "left": 486,
-                "top": 120,
-                "width": 14,
-                "height": 14
+                "left": 322,
+                "top": 119,
+                "width": 78,
+                "height": 22
               },
               "background": {
                 "color": {
@@ -506,52 +506,57 @@
                 "radius": 0
               },
               "config": {
-                "path": {
-                  "mode": "fixed",
-                  "fixed": "img/icons/unicons/lock.svg"
+                "align": "center",
+                "valign": "middle",
+                "color": {
+                  "fixed": "#cbd5e1"
                 },
-                "fill": {
-                  "fixed": "#64748b"
+                "size": 11,
+                "text": {
+                  "mode": "fixed",
+                  "fixed": "API z kiosku"
                 }
               },
               "connections": []
             },
             {
-              "name": "wg-p95-label",
+              "name": "api-status",
               "type": "metric-value",
               "constraint": {
                 "horizontal": "left",
                 "vertical": "top"
               },
               "placement": {
-                "left": 504,
+                "left": 400,
                 "top": 117,
-                "width": 126,
-                "height": 20
+                "width": 104,
+                "height": 24
               },
               "background": {
                 "color": {
-                  "fixed": "transparent"
+                  "fixed": "#475569",
+                  "field": "edge_online"
                 }
               },
               "border": {
-                "width": 0,
+                "width": 1.5,
                 "color": {
-                  "fixed": "transparent"
+                  "fixed": "#475569",
+                  "field": "edge_online"
                 },
-                "radius": 0
+                "radius": 13
               },
               "config": {
-                "align": "left",
+                "align": "center",
                 "valign": "middle",
                 "color": {
-                  "fixed": "#94a3b8"
+                  "fixed": "#ffffff"
                 },
                 "size": 11,
                 "text": {
                   "mode": "field",
-                  "field": "edge_p95_ms",
-                  "fixed": "p95: brak ruchu"
+                  "field": "edge_online",
+                  "fixed": "—"
                 }
               },
               "connections": []
@@ -564,9 +569,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 700,
+                "left": 543,
                 "top": 42,
-                "width": 258,
+                "width": 219,
                 "height": 108
               },
               "background": {
@@ -676,9 +681,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 716,
+                "left": 557,
                 "top": 82,
-                "width": 28,
+                "width": 24,
                 "height": 28
               },
               "background": {
@@ -712,9 +717,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 754,
+                "left": 589,
                 "top": 56,
-                "width": 146,
+                "width": 124,
                 "height": 22
               },
               "background": {
@@ -738,7 +743,7 @@
                 "size": 13,
                 "text": {
                   "mode": "fixed",
-                  "fixed": "EDGE (WireGuard)"
+                  "fixed": "Edge · metryki"
                 }
               },
               "connections": []
@@ -751,9 +756,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 754,
+                "left": 589,
                 "top": 83,
-                "width": 146,
+                "width": 124,
                 "height": 18
               },
               "background": {
@@ -790,9 +795,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 754,
+                "left": 589,
                 "top": 104,
-                "width": 146,
+                "width": 124,
                 "height": 18
               },
               "background": {
@@ -829,9 +834,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 904,
+                "left": 716,
                 "top": 83,
-                "width": 42,
+                "width": 36,
                 "height": 26
               },
               "background": {
@@ -870,9 +875,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 1004,
+                "left": 801,
                 "top": 12,
-                "width": 270,
+                "width": 230,
                 "height": 50
               },
               "background": {
@@ -909,9 +914,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 1016,
+                "left": 812,
                 "top": 27,
-                "width": 20,
+                "width": 17,
                 "height": 20
               },
               "background": {
@@ -945,9 +950,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 1044,
+                "left": 835,
                 "top": 17,
-                "width": 140,
+                "width": 119,
                 "height": 18
               },
               "background": {
@@ -984,9 +989,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 1044,
+                "left": 835,
                 "top": 35,
-                "width": 140,
+                "width": 119,
                 "height": 16
               },
               "background": {
@@ -1023,9 +1028,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 1192,
+                "left": 961,
                 "top": 24,
-                "width": 72,
+                "width": 61,
                 "height": 26
               },
               "background": {
@@ -1064,9 +1069,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 1004,
+                "left": 801,
                 "top": 71,
-                "width": 270,
+                "width": 230,
                 "height": 50
               },
               "background": {
@@ -1103,9 +1108,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 1016,
+                "left": 812,
                 "top": 86,
-                "width": 20,
+                "width": 17,
                 "height": 20
               },
               "background": {
@@ -1139,9 +1144,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 1044,
+                "left": 835,
                 "top": 78,
-                "width": 172,
+                "width": 146,
                 "height": 36
               },
               "background": {
@@ -1165,7 +1170,7 @@
                 "size": 11,
                 "text": {
                   "mode": "fixed",
-                  "fixed": "Prometheus Metrics Collector"
+                  "fixed": "Prometheus"
                 }
               },
               "connections": []
@@ -1178,9 +1183,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 1220,
+                "left": 985,
                 "top": 83,
-                "width": 44,
+                "width": 37,
                 "height": 26
               },
               "background": {
@@ -1219,9 +1224,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 1004,
+                "left": 801,
                 "top": 130,
-                "width": 270,
+                "width": 230,
                 "height": 50
               },
               "background": {
@@ -1258,9 +1263,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 1016,
+                "left": 812,
                 "top": 145,
-                "width": 20,
+                "width": 17,
                 "height": 20
               },
               "background": {
@@ -1294,9 +1299,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 1044,
+                "left": 835,
                 "top": 137,
-                "width": 172,
+                "width": 146,
                 "height": 36
               },
               "background": {
@@ -1333,9 +1338,9 @@
                 "vertical": "top"
               },
               "placement": {
-                "left": 1220,
+                "left": 985,
                 "top": 142,
-                "width": 44,
+                "width": 37,
                 "height": 26
               },
               "background": {
@@ -1563,30 +1568,61 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "edge_p95_ms"
+              "options": "wg_probe"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "ms"
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "BRAK POMIARU",
+                        "color": "semi-dark-gray"
+                      },
+                      "0": {
+                        "text": "BRAK ODPOWIEDZI",
+                        "color": "semi-dark-orange"
+                      },
+                      "1": {
+                        "text": "OSIĄGALNY",
+                        "color": "semi-dark-green"
+                      }
+                    }
+                  }
+                ]
               },
               {
-                "id": "decimals",
-                "value": 1
-              },
-              {
-                "id": "noValue",
-                "value": "p95: brak ruchu"
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "semi-dark-gray",
+                      "value": null
+                    },
+                    {
+                      "color": "semi-dark-orange",
+                      "value": 0
+                    },
+                    {
+                      "color": "semi-dark-green",
+                      "value": 1
+                    }
+                  ]
+                }
               }
             ]
           }
         ]
-      }
+      },
+      "description": "WireGuard sprawdzamy pingiem do adresu Edge w tunelu. Stan API odczytujemy z metryk kiosku. UP przy Cloud i Edge oznacza udany odczyt metryk aplikacji."
     },
     {
       "id": 8,
       "type": "table",
-      "title": "Wdrożenia CI na Cloud i Edge",
+      "title": "Wydania widoczne teraz",
       "description": "Metadane wydania zgłaszane przez działające aplikacje. Historia sukcesów i błędów jest w GitHub Actions.",
       "datasource": {
         "type": "prometheus",
@@ -1601,7 +1637,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "cinema_build_info",
+          "expr": "cinema_build_info{job=~\"cinema-(cloud|edge)\"} and on (job, instance) (up{job=~\"cinema-(cloud|edge)\"} == 1)",
           "format": "table",
           "instant": true,
           "range": false
@@ -1766,7 +1802,7 @@
     {
       "id": 7,
       "type": "canvas",
-      "title": "Status alertów Prometheus · Aktywne alerty (FIRING)",
+      "title": "Aktywne alerty",
       "description": "Liczba aktywnych alertów Prometheus (ALERTS{alertstate=\"firing\"}). Po wykryciu alarmu ramka i ikona zmieniają kolor na czerwony.",
       "datasource": {
         "type": "prometheus",
@@ -1923,7 +1959,7 @@
                 "text": {
                   "mode": "field",
                   "field": "firing_count",
-                  "fixed": "0 aktywnych alertów · System w normie"
+                  "fixed": "0 aktywnych alertów"
                 }
               },
               "connections": []
@@ -1964,7 +2000,7 @@
                 "text": {
                   "mode": "field",
                   "field": "firing_sub",
-                  "fixed": "Brak aktywnych alertów • Wszystkie systemy sprawne"
+                  "fixed": "Stan FIRING · Prometheus"
                 }
               },
               "connections": []
@@ -2005,7 +2041,7 @@
                     "type": "value",
                     "options": {
                       "0": {
-                        "text": "0 aktywnych alertów · System w normie",
+                        "text": "0 aktywnych alertów",
                         "color": "#10b981"
                       },
                       "1": {
@@ -2058,7 +2094,7 @@
                     "type": "value",
                     "options": {
                       "0": {
-                        "text": "Brak aktywnych alertów • Wszystkie systemy sprawne",
+                        "text": "Stan FIRING · Prometheus",
                         "color": "#6ee7b7"
                       }
                     }
@@ -2098,21 +2134,259 @@
       }
     },
     {
-      "id": 10,
+      "id": 16,
       "type": "row",
-      "title": "Metryki wydajności i błędów (cechy modelu AI: p95, 5xx, RPS)",
+      "collapsed": false,
+      "panels": [],
+      "title": "Oś czasu · wydania i incydenty",
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
         "y": 14
+      }
+    },
+    {
+      "id": 17,
+      "type": "state-timeline",
+      "description": "Paski pokazują okresy, w których Prometheus odczytywał metryki tej wersji. Powrót wcześniejszego paska po wdrożeniu nowego wydania jest widoczny po rollbacku. Dokładny wynik wdrożenia i jego czas sprawdź w GitHub Actions.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cinema-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (role, release) (cinema_build_info{job=~\"cinema-(cloud|edge)\"} and on (job, instance) (up{job=~\"cinema-(cloud|edge)\"} == 1))",
+          "legendFormat": "{{role}} · {{release}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "gray"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Widoczna",
+                  "color": "semi-dark-blue"
+                }
+              }
+            }
+          ],
+          "custom": {
+            "fillOpacity": 83,
+            "spanNulls": false,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "rowHeight": 0.75,
+        "alignValue": "left",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "title": "Wersje Cloud i Edge",
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 15
+      }
+    },
+    {
+      "id": 18,
+      "type": "state-timeline",
+      "description": "Przerwa oznacza brak pomiaru. Ping sprawdza adres Edge w tunelu. Stan API pochodzi z bieżących metryk kiosku.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cinema-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(probe_success{job=\"cinema-wireguard\"} and on (job, instance) (up{job=\"cinema-wireguard\"} == 1))",
+          "legendFormat": "WireGuard · ping do Edge",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "expr": "max(cinema_edge_cloud_online{job=\"cinema-edge\"} and on (job, instance) (up{job=\"cinema-edge\"} == 1))",
+          "legendFormat": "API Cloud z kiosku",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "gray"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Brak odpowiedzi",
+                  "color": "semi-dark-orange"
+                },
+                "1": {
+                  "text": "Osiągalny",
+                  "color": "semi-dark-green"
+                }
+              }
+            }
+          ],
+          "custom": {
+            "fillOpacity": 83,
+            "spanNulls": false,
+            "lineWidth": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "API Cloud z kiosku"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Offline",
+                        "color": "semi-dark-orange"
+                      },
+                      "1": {
+                        "text": "Online",
+                        "color": "semi-dark-green"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "rowHeight": 0.75,
+        "alignValue": "left",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "title": "Osiągalność Edge i API",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 22
+      }
+    },
+    {
+      "id": 19,
+      "type": "state-timeline",
+      "description": "Paski pokazują okresy, kiedy reguły Prometheusa miały stan FIRING.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cinema-prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (alertname) (ALERTS{alertstate=\"firing\"})",
+          "legendFormat": "{{alertname}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "gray"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Aktywny",
+                  "color": "semi-dark-red"
+                }
+              }
+            }
+          ],
+          "custom": {
+            "fillOpacity": 83,
+            "spanNulls": false,
+            "lineWidth": 0
+          },
+          "noValue": "Brak aktywnych alertów w tym okresie"
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": true,
+        "showValue": "auto",
+        "rowHeight": 0.75,
+        "alignValue": "left",
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "title": "Historia alertów",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 22
+      }
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Ruch i błędy HTTP",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 29
       },
       "collapsed": false
     },
     {
       "id": 11,
       "type": "timeseries",
-      "title": "Opóźnienie odpowiedzi p95 (s) — próg bazowy 0.5 s",
+      "title": "Czas odpowiedzi p95",
       "datasource": {
         "type": "prometheus",
         "uid": "cinema-prometheus"
@@ -2121,7 +2395,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 15
+        "y": 30
       },
       "targets": [
         {
@@ -2160,9 +2434,9 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineInterpolation": "smooth",
+            "lineInterpolation": "linear",
             "lineWidth": 2,
-            "fillOpacity": 28,
+            "fillOpacity": 10,
             "gradientMode": "opacity",
             "showPoints": "never",
             "spanNulls": false,
@@ -2197,18 +2471,19 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#2dd4bf"
+                  "fixedColor": "#fbbf24"
                 }
               }
             ]
           }
         ]
-      }
+      },
+      "description": "Próg bazowy wynosi 500 ms."
     },
     {
       "id": 12,
       "type": "timeseries",
-      "title": "Odsetek błędów 5xx (%) — próg bazowy 5%",
+      "title": "Odsetek odpowiedzi 5xx",
       "datasource": {
         "type": "prometheus",
         "uid": "cinema-prometheus"
@@ -2217,7 +2492,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 15
+        "y": 30
       },
       "targets": [
         {
@@ -2257,9 +2532,9 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineInterpolation": "smooth",
+            "lineInterpolation": "linear",
             "lineWidth": 2,
-            "fillOpacity": 15,
+            "fillOpacity": 10,
             "gradientMode": "opacity",
             "showPoints": "always",
             "pointSize": 4,
@@ -2295,27 +2570,28 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#10b981"
+                  "fixedColor": "#fbbf24"
                 }
               }
             ]
           }
         ]
-      }
+      },
+      "description": "Próg bazowy wynosi 5%. Przerwy na wykresie odpowiadają okresom bez zarejestrowanego ruchu."
     },
     {
       "id": 13,
       "type": "timeseries",
-      "title": "Natężenie ruchu HTTP (żądania/s) wg węzła i klasy statusu",
+      "title": "Żądania HTTP na sekundę",
       "datasource": {
         "type": "prometheus",
         "uid": "cinema-prometheus"
       },
       "gridPos": {
         "h": 7,
-        "w": 12,
+        "w": 24,
         "x": 0,
-        "y": 23
+        "y": 38
       },
       "targets": [
         {
@@ -2341,15 +2617,16 @@
           "min": 0,
           "custom": {
             "drawStyle": "line",
-            "lineInterpolation": "smooth",
+            "lineInterpolation": "linear",
             "lineWidth": 2,
-            "fillOpacity": 36,
+            "fillOpacity": 10,
             "gradientMode": "opacity",
             "showPoints": "never",
             "stacking": {
               "mode": "normal",
               "group": "A"
-            }
+            },
+            "spanNulls": false
           }
         },
         "overrides": [
@@ -2414,21 +2691,35 @@
             ]
           }
         ]
+      },
+      "description": "Serie podzielone według węzła i klasy kodu HTTP."
+    },
+    {
+      "id": 20,
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
+      "title": "Detekcja i opis anomalii",
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 45
       }
     },
     {
       "id": 14,
       "type": "timeseries",
-      "title": "Wynik anomalii AI na obu węzłach (próg Isolation Forest: 0.633)",
+      "title": "Wynik detektora Isolation Forest",
       "datasource": {
         "type": "prometheus",
         "uid": "cinema-prometheus"
       },
       "gridPos": {
         "h": 7,
-        "w": 12,
-        "x": 12,
-        "y": 23
+        "w": 24,
+        "x": 0,
+        "y": 46
       },
       "targets": [
         {
@@ -2467,14 +2758,15 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineInterpolation": "smooth",
+            "lineInterpolation": "linear",
             "lineWidth": 2,
-            "fillOpacity": 24,
+            "fillOpacity": 10,
             "gradientMode": "opacity",
             "showPoints": "never",
             "thresholdsStyle": {
               "mode": "dashed"
-            }
+            },
+            "spanNulls": false
           }
         },
         "overrides": [
@@ -2488,7 +2780,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#2dd4bf"
+                  "fixedColor": "#38bdf8"
                 }
               }
             ]
@@ -2503,13 +2795,14 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#f59e0b"
+                  "fixedColor": "#fbbf24"
                 }
               }
             ]
           }
         ]
-      }
+      },
+      "description": "Próg modelu wynosi 0,63316."
     },
     {
       "id": 15,
@@ -2521,10 +2814,10 @@
         "uid": "cinema-prometheus"
       },
       "gridPos": {
-        "h": 6,
+        "h": 8,
         "w": 24,
         "x": 0,
-        "y": 30
+        "y": 53
       },
       "targets": [
         {
@@ -2564,7 +2857,7 @@
       ],
       "options": {
         "showHeader": true,
-        "cellHeight": "sm"
+        "cellHeight": "md"
       },
       "fieldConfig": {
         "defaults": {},
@@ -2684,6 +2977,15 @@
           }
         ]
       }
+    }
+  ],
+  "links": [
+    {
+      "title": "Wydania w GitHub Actions",
+      "type": "link",
+      "url": "https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/workflows/release.yml",
+      "icon": "external link",
+      "targetBlank": true
     }
   ]
 }

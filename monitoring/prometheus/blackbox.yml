@@ -1,0 +1,7 @@
+modules:
+  wireguard_icmp:
+    prober: icmp
+    timeout: 3s
+    icmp:
+      preferred_ip_protocol: ip4
+      ip_protocol_fallback: false

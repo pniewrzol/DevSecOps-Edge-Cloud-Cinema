@@ -83,6 +83,28 @@ services:
       retries: 12
     restart: unless-stopped
 
+  blackbox:
+    image: prom/blackbox-exporter:v0.27.0
+    user: "65534:65534"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 64m
+    sysctls:
+      net.ipv4.ping_group_range: "65534 65534"
+    command:
+      - "--config.file=/etc/blackbox_exporter/blackbox.yml"
+    volumes:
+      - ../monitoring/prometheus/blackbox.yml:/etc/blackbox_exporter/blackbox.yml:ro
+    extra_hosts:
+      - "cinema-edge-wireguard:${MONITORING_EDGE_WG_HOST:-192.0.2.1}"
+    networks:
+      - monitoring-net
+    restart: unless-stopped
+
   grafana:
     image: grafana/grafana-oss:11.4.0
     user: "472:472"

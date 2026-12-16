@@ -31,13 +31,29 @@ docker compose --env-file monitoring/monitoring.env -f deploy/compose.monitoring
 docker compose --env-file monitoring/monitoring.env -f deploy/compose.monitoring.yaml ps
 ```
 
-W Prometheusie sprawdź cele `cinema-cloud`, `cinema-edge` i `cinema-ai`. Na Grafanie otwórz panel „Cinema DevSecOps”. Po zatrzymaniu WireGuard na Edge alert `EdgeMetricsUnavailable` powinien stać się aktywny po upływie warunku 30 sekund i kolejnej ocenie reguły. Po przywróceniu tunelu sprawdź, czy stan celu wrócił do `UP`.
+W Prometheusie sprawdź cele `cinema-cloud`, `cinema-edge`, `cinema-ai` i `cinema-wireguard`. Dla WireGuarda sprawdź też zapytanie `probe_success{job="cinema-wireguard"}`. Wynik `1` oznacza odpowiedź adresu Edge w tunelu. Do tej próby zapora na Edge musi przyjmować ICMP echo z Cloud po WireGuardzie. Po zatrzymaniu WireGuarda na Edge alert `EdgeMetricsUnavailable` powinien stać się aktywny po upływie warunku 30 sekund i kolejnej ocenie reguły. Po przywróceniu tunelu sprawdź, czy cel `cinema-edge` wrócił do `UP` i czy `probe_success` znów wynosi `1`.
 
 ## Dostęp do Grafany
 
 Na laptopie uruchom `ssh -N -L 3000:127.0.0.1:3000 user@ADRES_CLOUD`. Podstaw adres SSH swojej VM Cloud i zostaw terminal otwarty. Otwórz `http://localhost:3000`. Domyślny login to `cinema_admin`, a hasło ustawiliśmy jako `GRAFANA_ADMIN_PASSWORD` w lokalnym pliku monitoringu. Wybierz dashboard „Cinema DevSecOps”.
 
-Na mapie topologii status połączenia kiosku z API Cloud ma trzy stany. **ONLINE** oznacza, że kiosk zgłosił działające połączenie. **OFFLINE** oznacza, że Prometheus czyta metryki kiosku, ale kiosk zgłasza brak dostępu do API. **BRAK ODCZYTU** pojawia się, gdy Prometheus nie ma aktualnego odczytu tej metryki, np. po przerwaniu tunelu WireGuard.
+Na mapie topologii są trzy osobne pomiary:
+
+- **WireGuard** sprawdza ping z monitoringu na Cloud do adresu Edge w tunelu. **BRAK ODPOWIEDZI** oznacza nieudany ping, a **BRAK POMIARU** brak aktualnego wyniku z eksportera Blackbox. Wynik może zmienić się po następnym odczycie Prometheusa co 15 sekund.
+- **Edge · metryki** pokazuje, czy Prometheus może pobrać metryki z kiosku.
+- **API z kiosku** pokazuje ostatni stan zgłoszony przez kiosk. Kiedy Prometheus traci dostęp do metryk Edge, Grafana pokazuje **BRAK ODCZYTU**.
+
+Na **osi czasu** widać wydania zgłaszane przez Cloud i Edge, stan WireGuarda i API oraz okresy aktywności alertów. Przy rollbacku wraca pasek poprzedniego wydania, gdy Prometheus ponownie odczyta jego metryki. Dokładne czasy i wynik potoku są dostępne przez link **Wydania w GitHub Actions**.
+
+### Aktualizacja panelu i pomiaru WireGuard
+
+Na Cloud, z katalogu repozytorium, pobierz aktualny `main` i odtwórz trzy usługi monitoringu. Ustawiony wcześniej `MONITORING_EDGE_WG_HOST` musi wskazywać adres Edge w tunelu.
+
+```bash
+git pull --ff-only origin main
+docker compose --env-file monitoring/monitoring.env -f deploy/compose.monitoring.yaml \
+  up -d --wait --force-recreate blackbox prometheus grafana
+```
 
 ## Powtórzenie dema M4
 
@@ -56,7 +72,7 @@ docker compose --env-file monitoring/monitoring.env \
   -f deploy/compose.monitoring.yaml up -d --build --wait --remove-orphans
 ```
 
-Domyślnie port eksportera `9108` można sprawdzić lokalnie na Cloud. Po aktualizacji sprawdź `/health` eksportera i trzy cele Prometheusa.
+Domyślnie port eksportera `9108` można sprawdzić lokalnie na Cloud. Po aktualizacji sprawdź `/health` eksportera AI i cele Prometheusa.
 
 ## Opisy anomalii w Grafanie
 

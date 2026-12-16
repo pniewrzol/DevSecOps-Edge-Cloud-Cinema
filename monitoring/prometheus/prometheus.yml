@@ -46,6 +46,14 @@ scrape_configs:
           role: ai
           zone: cloud-local
 
+  - job_name: cinema-wireguard
+    metrics_path: /probe
+    params:
+      module: [wireguard_icmp]
+      target: [cinema-edge-wireguard]
+    static_configs:
+      - targets: [blackbox:9115]
+
   - job_name: prometheus
     static_configs:
       - targets:

@@ -56,7 +56,7 @@ Na CHR skrypty `CINEMA-STATUS`, `CINEMA-DISABLE` i `CINEMA-ENABLE` odczytują lu
 2. Skonfiguruj filtr hosta i tunel. Na Cloud usługę `devsecops-wireguard-firewall.service` uruchamia się przed `wg-quick@wg0.service`. Sprawdź aktywność tunelu i dostęp do API. Odciski kluczy SSH potwierdź przez konsolę VM przed aktualizacją `CINEMA_KNOWN_HOSTS`.
 3. Przygotuj `/opt/cinema/.env` na obu VM zgodnie z instrukcją wdrożenia. Dla monitoringu oba węzły potrzebują tego samego `METRICS_TOKEN`, a Edge dodatkowo `CINEMA_EDGE_WIREGUARD_BIND`. Konto wdrożeniowe zapisuje w `/opt/cinema` i obsługuje Dockera. Dostęp do grupy `docker` daje uprawnienia równoważne rootowi. Ogranicz użycie runnera do zaufanych wdrożeń. Etykieta służy do wyboru maszyny, a dostęp kontrolują ustawienia repozytorium i środowiska wdrożeniowego.
 4. Wdróż Cloud, potem Edge. Na Cloud `/health` sprawdza też połączenie z bazą. Na Edge sprawdź `/health` i `online: true` w `/api/repertoire`. Porównaj digest obrazu na obu VM, po czym sprawdź publiczne trasy i zrób próbną rezerwację.
-5. Na Cloud uruchom osobno monitoring. Sprawdź trzy cele Prometheusa i HTTP 401 przy próbie odczytu `/metrics` bez tokenu. Grafana i Prometheus domyślnie słuchają na pętli zwrotnej Cloud, a eksporter AI działa wewnątrz sieci Compose. Operator korzysta z tunelu SSH.
+5. Na Cloud uruchom osobno monitoring. Sprawdź cele Prometheusa, pomiar ICMP do adresu Edge w WireGuardzie i HTTP 401 przy próbie odczytu `/metrics` bez tokenu. Grafana i Prometheus domyślnie słuchają na pętli zwrotnej Cloud. Operator korzysta z tunelu SSH.
 
 [Instrukcja wdrożenia aplikacji i runnera](m3-wdrozenie.md) · [Instrukcja monitoringu i tunelu do Grafany](../m4/m4-monitoring-i-ai.md) · [Workflow wydania](../../.github/workflows/release.yml)
 
