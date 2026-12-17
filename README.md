@@ -1,11 +1,11 @@
 # Kino Edge–Cloud
 
-Projekt WSTI PZBI, temat 04 „DevSecOps: bezpieczne wdrażanie aplikacji Edge–Cloud”.
-Budujemy proces bezpiecznego wydawania systemu rezerwacji miejsc w fikcyjnym kinie. Na `main` jest działająca aplikacja rezerwacji i jej testy. M3 zamknięto 8 grudnia 2026 r. Strona i API działają z PostgreSQL na VM Cloud, a kiosk na VM Edge. GitHub Actions buduje, sprawdza, publikuje i wdraża ten sam obraz na obie VM. [Wyniki odbioru M3](docs/m3/m3-plan-prac.md#stan-na-8-grudnia-2026-r).
+Projekt WSTI PZBI, temat 04 „DevSecOps — bezpieczne wdrażanie aplikacji Edge–Cloud”.
+W fikcyjnym kinie można zarezerwować miejsce na stronie albo w kiosku. Strona, API i baza PostgreSQL działają na VM Cloud, a kiosk na VM Edge. GitHub Actions testuje i skanuje obraz aplikacji, a po udanych kontrolach może wdrożyć ten sam obraz na obie maszyny. [Jak działa projekt](docs/opis-projektu.md)
 
-M4 zamknęliśmy 11 grudnia 2026 r. Na Proxmoxie sprawdziliśmy, że alert o utracie metryk Edge pojawia się po odłączeniu tunelu i ustępuje po jego przywróceniu. Potwierdziliśmy też kolejne oceny modelu na Cloud. W ramach M5 przygotowaliśmy automatyczny i ręczny rollback (`deploy/rollback.sh`, `.github/workflows/release.yml`), testy odporności i odmowy dostępu oraz listę usterek; próba na docelowych VM przed odbiorem 15 stycznia 2027 r. [Wyniki odbioru M4](docs/m4/m4-monitoring-i-ai.md#odbiór-m4--11-grudnia-2026-r) · [Testy i rollback M5](docs/m5/m5-testy-i-odpornosc.md) · [Backlog](docs/m2/m2-backlog.md)
-
-[Opis projektu prostymi słowami](docs/opis-projektu.md)
+- **M3 i M4** — potwierdziliśmy wdrożenie na obu VM, działanie kiosku offline i alert po odłączeniu tunelu. [Wyniki M3](docs/m3/m3-plan-prac.md#stan-na-8-grudnia-2026-r) · [Wyniki M4](docs/m4/m4-monitoring-i-ai.md#odbiór-m4--11-grudnia-2026-r)
+- **M5** — automatyczny powrót do poprzedniego wydania potwierdziliśmy na Proxmoxie. Ręczne cofnięcie sprawdziliśmy w testach z symulowanym SSH i Dockerem. [Dowody M5](docs/m5/m5-testy-i-odpornosc.md)
+- **M6** — przygotowaliśmy procedurę odtworzenia i audytu. Wynik próby z kopii jest do zapisania. [Instrukcja M6](docs/m6/m6-odtworzenie-i-audyt.md)
 
 [Panel demonstracyjny na Runnerze](scripts/kino-panel-demo/README.md) sprawdza gotowość pokazu, pozwala przeprowadzić próbę awarii i prowadzi do metryk w Grafanie. Instaluje się go osobno na VM Runner.
 
@@ -16,13 +16,14 @@ M4 zamknęliśmy 11 grudnia 2026 r. Na Proxmoxie sprawdziliśmy, że alert o utr
 | M3 | [Plan prac i podział zadań](docs/m3/m3-plan-prac.md) · [Infrastruktura demonstracyjna](docs/m3/m3-infrastruktura.md) · [Wdrożenie Cloud i Edge](docs/m3/m3-wdrozenie.md) |
 | M4 | [Monitoring i ocena AI](docs/m4/m4-monitoring-i-ai.md) |
 | M5 | [Testy, odporność i rollback](docs/m5/m5-testy-i-odpornosc.md) |
+| M6 | [Odtworzenie środowiska i audyt](docs/m6/m6-odtworzenie-i-audyt.md) |
 | Praca zespołu | [Dziennik decyzji i raport postępu](docs/dziennik-decyzji.md) |
 
 Dokumenty etapów trzymamy w `docs/mN/` i nazywamy `mN-nazwa-dokumentu.md`. Używamy małych liter, myślników i nazw bez polskich znaków. Kod próby jest w `poc/`. Numery zadań mają format `KINO-01`. Gałąź robocza może mieć nazwę `kino-01-repertuar`. Każde zadanie ma właściciela, kryterium odbioru i przegląd drugiej osoby. Przed spotkaniami aktualizujemy backlog i dziennik decyzji oraz udostępniamy materiały do przeglądu.
 
 Wymagania projektu opracowano na podstawie [katalogu tematów WSTI](docs/WSTI_PZBI_katalog_8_projektow.pdf) (temat 04) i [planu przedmiotu](docs/WSTI_PZBI_plan_przedmiotu.pdf) (sekcje 2–7 i 9).
 
-## KINO-04 — repertuar i rezerwacja miejsc
+## Uruchomienie aplikacji na komputerze
 
 Z katalogu repozytorium uruchom w Bashu:
 
