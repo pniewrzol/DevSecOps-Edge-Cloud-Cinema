@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="cinema-token" content="__PAGE_TOKEN__">
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <title>Panel demonstracyjny Kina Edge–Cloud</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111017;
+      --panel: #1c1924;
+      --line: #383342;
+      --muted: #bbb5c6;
+      --accent: #c6adff;
+      --accent-surface: #2a2139;
+      --success: #bdf5d9;
+      --warning: #ffdfad;
+      --error: #ffafad;
+      font: 16px/1.5 system-ui, sans-serif;
+      color: #fbf8ff;
+      background: var(--bg);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    [hidden] { display: none !important; }
+    main { width: min(1180px, calc(100% - 48px)); margin: auto; padding: 32px 0 48px; }
+    h1 { margin: 0 0 8px; line-height: 1.1; font-size: clamp(30px, 5vw, 49px); letter-spacing: -.035em; }
+    h2 { font-size: 19px; margin: 0; }
+    p { margin: 0; }
+    header > p, .description, pre { color: var(--muted); }
+    header {
+      margin-bottom: 24px;
+      padding: 32px clamp(18px, 5vw, 52px);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: linear-gradient(90deg, #1d142a 0%, #20152aeb 32%, #1c122557 85%),
+        url("/auditorium.webp") center 56% / cover, var(--panel);
+    }
+    header > p { color: #e4d8f6; }
+    .services { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 14px; }
+    .card, .test { border: 1px solid var(--line); background: var(--panel); border-radius: 16px; padding: 18px; }
+    .card { display: flex; flex-direction: column; min-height: 167px; }
+    .card-header, .test-header { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+    .state { border: 1px solid #676071; border-radius: 7px; color: var(--muted); padding: 3px 8px; font-size: 12px; white-space: nowrap; }
+    .state[data-state="up"] { color: var(--success); border-color: #3c725a; background: #1c3329; }
+    .state[data-state="down"] { color: var(--error); border-color: #944e4d; background: #352027; }
+    .state[data-state="warning"] { color: var(--warning); border-color: #79603d; background: #342a1f; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.45 ui-monospace, monospace; margin: 12px 0; }
+    .actions { margin-top: auto; display: flex; gap: 8px; }
+    button, .button-link { font: inherit; border-radius: 9px; padding: 6px 12px; background: var(--accent-surface); border: 1px solid #55496a; color: #efe5ff; cursor: pointer; }
+    .button-link { text-decoration: none; white-space: nowrap; }
+    .shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
+    .overview-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button.primary { background: var(--accent); color: #211533; border-color: var(--accent); font-weight: 700; }
+    button.primary:hover:enabled { background: #deccff; }
+    .reading { color: var(--muted); font-size: 13px; margin-top: 6px; }
+    .api-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .api-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; margin-top: 14px; }
+    .node-data { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+    h3 { margin: 0 0 8px; font-size: 16px; }
+    .facts { margin: 0; display: grid; grid-template-columns: minmax(85px, max-content) minmax(0, 1fr); gap: 4px 10px; font-size: 14px; }
+    .facts dt { color: var(--muted); }
+    .facts dd { margin: 0; overflow-wrap: anywhere; }
+    .facts a { color: var(--accent); }
+    .inventory > summary { font-size: 16px; color: inherit; }
+    .notice { margin-top: 10px; color: var(--muted); }
+    .notice[data-state="ok"], .probe-ok { color: var(--success); }
+    .notice[data-state="warning"] { color: var(--warning); }
+    .notice[data-state="error"], .probe-error { color: var(--error); }
+    .selection { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select { font: inherit; max-width: 100%; color: inherit; padding: 5px 8px; border: 1px solid var(--line); background: var(--bg); border-radius: 7px; }
+    .seat-scroll { overflow-x: auto; }
+    .seats { display: grid; grid-template-columns: repeat(14, minmax(24px, 1fr)); gap: 4px; min-width: 390px; padding: 5px 0; }
+    .seat { text-align: center; font: 10px/24px ui-monospace, monospace; background: #302939; border: 1px solid #676071; border-radius: 5px; }
+    .seat.occupied { background: var(--accent); color: #201332; border-color: var(--accent); font-weight: 700; }
+    .history-link { color: var(--accent); }
+    button:hover:enabled, .button-link:hover { background: #393244; border-color: var(--accent); }
+    button:disabled { opacity: .45; cursor: wait; }
+    :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .test { margin-top: 16px; }
+    .test .description { margin-top: 4px; max-width: 62ch; }
+    button[data-action="anomaly"] { background: var(--accent); border-color: var(--accent); color: #211533; font-weight: 700; }
+    button[data-action="anomaly"]:hover:enabled { background: #deccff; }
+    .tools { margin-top: 16px; }
+    .tools .card { min-height: 145px; }
+    .tools .description { margin: 6px 0 14px; }
+    #result { margin: 10px 0 0; }
+    #result[data-outcome="ok"], .check[data-result="ok"] span { color: var(--success); }
+    #result[data-outcome="error"], .check[data-result="error"] span { color: var(--error); }
+    #progress { margin: 14px 0 0; color: var(--muted); }
+    progress { display: block; width: 100%; margin-top: 6px; accent-color: var(--accent); }
+    .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); gap: 8px; padding: 0; margin: 14px 0 0; list-style: none; }
+    .checks[hidden] { display: none; }
+    .check { background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; }
+    .check span { display: block; font-size: 13px; color: var(--muted); }
+    #readiness-summary .reading { overflow-wrap: anywhere; }
+    #overview-result:empty { display: none; }
+    details { margin: 9px 0 12px; color: var(--muted); }
+    summary { font-size: 13px; cursor: pointer; }
+    .history-table { margin-top: 12px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; }
+    td[data-result="ok"] { color: var(--success); }
+    td[data-result="error"], td[data-result="interrupted"] { color: var(--error); }
+    #history-message { margin-top: 8px; }
+    @media (max-width: 620px) { .test-header, .result-header { flex-direction: column; } }
+    @media (max-width: 500px) { main { width: calc(100% - 24px); } header { border-radius: 16px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Kino Edge–Cloud</h1>
+      <p>Panel demonstracyjny na Runnerze</p>
+      <nav class="shortcuts" aria-label="Skróty do usług">
+        <a id="cloud-link" class="button-link" href="__CLOUD_URL__" target="_blank" rel="noopener noreferrer">Otwórz kino</a>
+        <a id="edge-link" class="button-link" href="__EDGE_URL__" target="_blank" rel="noopener noreferrer">Otwórz kiosk</a>
+        <a id="grafana-link" class="button-link" href="__GRAFANA_URL__" target="_blank" rel="noopener noreferrer">Otwórz Grafanę</a>
+        <a class="button-link" href="__PROMETHEUS_URL__" target="_blank" rel="noopener noreferrer">Prometheus</a>
+        <a class="button-link" href="__PORTAINER_URL__" target="_blank" rel="noopener noreferrer">Portainer</a>
+        <a id="actions-link" class="button-link" href="__ACTIONS_URL__" target="_blank" rel="noopener noreferrer">GitHub Actions</a>
+      </nav>
+    </header>
+    <div class="services">
+      <section class="card" data-role="cloud">
+        <div class="card-header"><h2>Cloud</h2><span class="state">Sprawdzam…</span></div>
+        <details><summary>Szczegóły techniczne</summary><pre class="details">Strona i API</pre></details>
+        <p class="reading" data-api-status="cloud">Sprawdzam API…</p>
+        <div class="api-links"><a class="history-link" href="#api-cloud">Podgląd API Cloud</a></div>
+        <div class="actions"><button data-action="cloud-start">Włącz</button><button data-action="cloud-stop" data-confirm="Zatrzymać stronę i API Cloud?">Wyłącz</button></div>
+      </section>
+      <section class="card" data-role="edge">
+        <div class="card-header"><h2>Edge</h2><span class="state">Sprawdzam…</span></div>
+        <details><summary>Szczegóły techniczne</summary><pre class="details">Kiosk</pre></details>
+        <p class="reading" data-api-status="edge">Sprawdzam API…</p>
+        <div class="api-links"><a class="history-link" href="#api-edge">Podgląd API Edge</a></div>
+        <div class="actions"><button data-action="edge-start">Włącz</button><button data-action="edge-stop" data-confirm="Zatrzymać kiosk na Edge?">Wyłącz</button></div>
+      </section>
+      <section class="card" data-role="wg">
+        <div class="card-header"><h2>WireGuard</h2><span class="state">Sprawdzam…</span></div>
+        <details><summary>Szczegóły techniczne</summary><pre class="details">Tunel na Edge</pre></details>
+        <p class="reading" data-api-status="wg">Sprawdzam łączność kiosku…</p>
+        <div class="api-links"><a class="history-link" href="#api-edge">Łączność kiosku z Cloud</a></div>
+        <div class="actions"><button data-action="wg-start">Włącz</button><button data-action="wg-stop" data-confirm="Odłączyć kiosk od Cloud przez zatrzymanie WireGuarda na Edge?">Wyłącz</button></div>
+      </section>
+    </div>
+    <section class="test" aria-labelledby="overview-title">
+      <div class="test-header">
+        <div><h2 id="overview-title">Gotowość i podgląd API</h2><p id="overview-time" class="reading">Pobieram stan środowiska…</p></div>
+        <div class="overview-toolbar">
+          <button type="button" id="refresh-overview">Odśwież dane</button>
+          <button type="button" class="primary" data-action="readiness">Sprawdź gotowość</button>
+        </div>
+      </div>
+      <ul class="checks" id="readiness-summary" aria-label="Bieżąca gotowość i łączność">
+        <li class="check" id="app-readiness"><strong>Gotowość aplikacji</strong><span>Oczekiwanie na odczyt</span><p class="reading">Cloud, kiosk i połączenie z API</p></li>
+        <li class="check" id="demo-readiness"><strong>Gotowość do pokazu</strong><span>Oczekiwanie na odczyt</span><p class="reading">Aplikacja, wydania i monitoring</p></li>
+        <li class="check" id="agent-readiness"><strong>Cloud → agent Edge</strong><span>Oczekiwanie na odczyt</span><p class="reading">Portainer · test połączenia TCP</p></li>
+      </ul>
+      <p class="notice" role="status" id="overview-result"></p>
+      <div class="api-grid">
+        <article class="node-data" id="api-cloud" aria-labelledby="api-cloud-title"><h3 id="api-cloud-title">API Cloud</h3><div id="probes-cloud"></div></article>
+        <article class="node-data" id="api-edge" aria-labelledby="api-edge-title"><h3 id="api-edge-title">API kiosku Edge</h3><div id="probes-edge"></div></article>
+      </div>
+      <details class="inventory" id="seat-section">
+        <summary>Plan sali</summary>
+        <div class="selection">
+          <label for="show-select">Seans</label>
+          <select id="show-select" disabled><option value="">Wybierz seans</option></select>
+          <button type="button" id="load-seats" disabled>Sprawdź miejsca</button>
+        </div>
+        <p class="reading" id="seat-notice" role="status"></p>
+        <div class="api-grid" id="seat-plans" hidden></div>
+      </details>
+    </section>
+    <section class="test" aria-labelledby="release-title">
+      <h2 id="release-title">Wydania Cloud i Edge</h2>
+      <p id="release-status" class="notice" role="status">Czekam na dane z obu VM.</p>
+      <div id="release-data" class="api-grid" hidden></div>
+    </section>
+    <section class="test">
+      <details class="inventory">
+        <summary>Maszyny i kontenery</summary>
+        <div class="api-grid" id="inventory-data"></div>
+      </details>
+    </section>
+    <section class="test" aria-labelledby="test-title">
+      <div class="test-header">
+        <div>
+          <h2 id="test-title">Próba anomalii</h2>
+          <p class="description">Cloud zatrzyma się na około minutę. Kiosk zgłosi błędy testowe, a panel ponownie uruchomi API. Wynik modelu i opis sprawdzisz w Grafanie.</p>
+        </div>
+        <button data-action="anomaly" data-confirm="Uruchomić próbę? Strona i rezerwacje będą niedostępne przez około minutę.">Rozpocznij próbę</button>
+      </div>
+    </section>
+    <div class="services tools">
+      <section class="card" aria-labelledby="restore-title">
+        <h2 id="restore-title">Powrót do pokazu</h2>
+        <p class="description">Uruchamia Cloud, WireGuard i kiosk, a następnie sprawdza połączenie z API.</p>
+        <div class="actions"><button data-action="restore">Przywróć demo</button></div>
+      </section>
+      <section class="card" aria-labelledby="metrics-title">
+        <h2 id="metrics-title">Ochrona metryk</h2>
+        <p class="description">Wysyła jedno żądanie do metryk Cloud bez tokenu. Oczekiwany kod to 401.</p>
+        <div class="actions"><button data-action="verify-401">Sprawdź odmowę 401</button></div>
+      </section>
+    </div>
+    <section class="test" aria-labelledby="result-title">
+      <div class="card-header result-header">
+        <h2 id="result-title">Wynik ostatniej operacji</h2>
+      </div>
+      <p id="result" role="status">Łączenie z Runnerem…</p>
+      <div id="progress" hidden>
+        <label id="progress-label" for="anomaly-progress">Postęp próby anomalii</label>
+        <progress id="anomaly-progress" max="5" value="0"></progress>
+      </div>
+      <ul class="checks" id="checks" aria-label="Wyniki sprawdzeń" hidden></ul>
+      <details id="result-details" hidden><summary>Szczegóły techniczne</summary><pre id="result-output"></pre></details>
+    </section>
+    <section class="test" aria-labelledby="history-title">
+      <div class="card-header">
+        <h2 id="history-title">Historia operacji</h2>
+        <button id="export-history">Pobierz CSV</button>
+      </div>
+      <p class="description" id="history-message">Ładowanie historii…</p>
+      <div class="history-table" hidden id="history-table">
+        <table>
+          <thead><tr><th>Start</th><th>Koniec</th><th>Operacja</th><th>Wynik</th><th>Cloud</th><th>Edge</th><th>WireGuard</th><th>Podsumowanie</th><th>Grafana</th></tr></thead>
+          <tbody id="history-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script>
+    const token = document.querySelector('meta[name=cinema-token]').content;
+    const headers = { 'X-Cinema-Token': token };
+    const result = document.querySelector('#result');
+    const progress = document.querySelector('#progress');
+    const progressLabel = document.querySelector('#progress-label');
+    const progressBar = document.querySelector('#anomaly-progress');
+    const checksList = document.querySelector('#checks');
+    const resultDetails = document.querySelector('#result-details');
+    const resultOutput = document.querySelector('#result-output');
+    const buttons = [...document.querySelectorAll('button[data-action]')];
+    const labels = { up: 'Działa', down: 'Wyłączony', warning: 'Uruchomiony', unknown: 'Brak odczytu' };
+    const actionNames = {
+      'cloud-start': 'Włącz Cloud', 'cloud-stop': 'Wyłącz Cloud',
+      'edge-start': 'Włącz Edge', 'edge-stop': 'Wyłącz Edge',
+      'wg-start': 'Włącz WireGuard', 'wg-stop': 'Wyłącz WireGuard',
+      'verify-401': 'Sprawdź odmowę 401', anomaly: 'Próba anomalii', restore: 'Przywróć demo', readiness: 'Sprawdź gotowość'
+    };
+    const resultNames = { running: 'W toku', ok: 'Sukces', error: 'Błąd', interrupted: 'Przerwana' };
+    const checkNames = { cloud: 'Cloud', wg: 'WireGuard', edge: 'Kiosk Edge', repertoire: 'Repertuar kiosku', 'cloud-repertoire': 'Repertuar Cloud', release: 'Zgodność wydań', monitoring: 'Monitoring' };
+    const checkResults = { pending: 'Oczekuje', running: 'Sprawdzam…', ok: 'Potwierdzono', error: 'Brak potwierdzenia' };
+    const historyMessage = document.querySelector('#history-message');
+    const historyTable = document.querySelector('#history-table');
+    const historyRows = document.querySelector('#history-rows');
+    const exportButton = document.querySelector('#export-history');
+    const grafanaUrl = document.querySelector('#grafana-link').href;
+    const dateFormat = new Intl.DateTimeFormat('pl-PL', { dateStyle: 'short', timeStyle: 'medium' });
+    let lastHistory;
+    let lastChecks;
+
+    let refreshing = false;
+    let submitting = false;
+    let busy = false;
+    let connected = false;
+
+    function updateButtons() {
+      buttons.forEach(button => { button.disabled = !connected || busy || submitting; });
+    }
+
+    function renderResult(job) {
+      if (result.textContent !== job.message) result.textContent = job.message;
+      result.dataset.outcome = job.outcome ?? '';
+      progress.hidden = !job.running || job.action !== 'anomaly';
+      progressBar.value = job.step ?? 0;
+      progressLabel.textContent = job.step ? `Etap ${job.step} z 5` : 'Przygotowanie próby';
+      resultDetails.hidden = !job.detail;
+      resultOutput.textContent = job.detail ?? '';
+      if (job.running) resultDetails.open = false;
+      const current = JSON.stringify(job.checks);
+      if (current === lastChecks) return;
+      lastChecks = current;
+      checksList.hidden = !Object.keys(job.checks ?? {}).length;
+      checksList.replaceChildren();
+      for (const [name, status] of Object.entries(job.checks ?? {})) {
+        const check = document.createElement('li');
+        check.className = 'check';
+        check.dataset.result = status;
+        const label = document.createElement('strong');
+        label.textContent = checkNames[name];
+        const state = document.createElement('span');
+        state.textContent = checkResults[status];
+        check.append(label, state);
+        checksList.append(check);
+      }
+    }
+
+    function renderHistory(operations) {
+      const current = JSON.stringify(operations);
+      if (current === lastHistory) return;
+      lastHistory = current;
+      historyTable.hidden = !operations?.length;
+      historyMessage.textContent = operations == null ? 'Historia jest niedostępna.'
+        : operations.length ? 'Ostatnie 25 operacji. CSV zawiera pełną historię.' : 'Brak zapisanych operacji.';
+      historyRows.replaceChildren();
+      for (const operation of operations ?? []) {
+        const row = historyRows.insertRow();
+        const start = new Date(operation.started_at);
+        const finish = operation.finished_at ? new Date(operation.finished_at) : null;
+        for (const value of [
+          dateFormat.format(start),
+          finish ? dateFormat.format(finish) : '—',
+          actionNames[operation.action] ?? operation.action,
+          resultNames[operation.result]
+        ]) {
+          row.insertCell().textContent = value;
+        }
+        row.cells[3].dataset.result = operation.result;
+        for (const role of ['cloud', 'edge', 'wg']) {
+          row.insertCell().textContent = labels[operation[role]] ?? '—';
+        }
+        row.insertCell().textContent = operation.summary ?? '—';
+
+        const dashboard = new URL(grafanaUrl);
+        dashboard.searchParams.set('from', String(start.getTime() - 60_000));
+        const end = operation.result === 'running' ? 'now' : String((finish ?? start).getTime() + 120_000);
+        dashboard.searchParams.set('to', end);
+        const link = document.createElement('a');
+        link.className = 'history-link';
+        link.href = dashboard.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Pokaż w Grafanie';
+        row.insertCell().append(link);
+      }
+    }
+
+    exportButton.addEventListener('click', async () => {
+      try {
+        const response = await fetch('/history.csv', { headers, cache: 'no-store' });
+        if (!response.ok) throw new Error('Eksport historii jest niedostępny.');
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'kino-historia.csv';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (error) {
+        historyMessage.textContent = error.message;
+      }
+    });
+
+    async function refresh() {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const response = await fetch('/status', { headers, cache: 'no-store' });
+        if (!response.ok) throw new Error('Nie udało się odczytać statusów.');
+        const data = await response.json();
+        for (const [role, state] of Object.entries(data.states)) {
+          const card = document.querySelector(`[data-role="${role}"]`);
+          const badge = card.querySelector('.state');
+          badge.dataset.state = state.state;
+          badge.textContent = labels[state.state];
+          card.querySelector('.details').textContent = state.detail;
+        }
+        busy = data.job.running;
+        connected = true;
+        window.cinemaOverview?.sync(data.states, data.job);
+        renderResult(data.job);
+        renderHistory(data.history);
+      } catch (error) {
+        connected = false;
+        for (const badge of document.querySelectorAll('.state')) {
+          badge.dataset.state = 'unknown';
+          badge.textContent = labels.unknown;
+        }
+        window.cinemaOverview?.unavailable();
+        result.textContent = error.message;
+      } finally {
+        refreshing = false;
+        updateButtons();
+      }
+    }
+
+    for (const button of buttons) {
+      button.addEventListener('click', async () => {
+        if (button.dataset.confirm && !window.confirm(button.dataset.confirm)) return;
+        submitting = true;
+        updateButtons();
+        try {
+          const response = await fetch(`/actions/${button.dataset.action}`, { method: 'POST', headers });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message);
+          busy = true;
+          window.cinemaOverview?.operationStarted();
+          result.textContent = data.message;
+          await refresh();
+        } catch (error) {
+          result.textContent = error.message;
+        } finally {
+          submitting = false;
+          updateButtons();
+        }
+      });
+    }
+    updateButtons();
+    refresh();
+    window.setInterval(refresh, 4000);
+  </script>
+  <script src="/panel-overview.js" defer></script>
+</body>
+</html>

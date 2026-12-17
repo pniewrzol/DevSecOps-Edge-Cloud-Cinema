@@ -7,6 +7,8 @@ M4 zamknęliśmy 11 grudnia 2026 r. Na Proxmoxie sprawdziliśmy, że alert o utr
 
 [Opis projektu prostymi słowami](docs/opis-projektu.md)
 
+[Panel demonstracyjny na Runnerze](scripts/kino-panel-demo/README.md) sprawdza gotowość pokazu, pozwala przeprowadzić próbę awarii i prowadzi do metryk w Grafanie. Instaluje się go osobno na VM Runner.
+
 | Etap | Materiały |
 | --- | --- |
 | M1 | [Karta projektu i skład zespołu](docs/m1/m1-karta-projektu.md) |
