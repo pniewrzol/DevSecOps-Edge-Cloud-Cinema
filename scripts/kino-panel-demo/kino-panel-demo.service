@@ -1,0 +1,14 @@
+[Unit]
+Description=Panel demonstracyjny Kina Edge–Cloud
+
+[Service]
+Type=simple
+WorkingDirectory=%h/kino-panel-demo
+EnvironmentFile=-%h/.config/kino-panel-demo/panel.env
+ExecStart=/usr/bin/python3 -u -B %h/kino-panel-demo/panel.py
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
