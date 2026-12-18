@@ -27,7 +27,7 @@
 
 ## Pokaz 11 grudnia
 
-Pokazujemy działającą rezerwację, konflikt o fotel, zachowanie kiosku przy utracie tunelu i dwa przebiegi GitHub Actions. Favicon i poprawione komunikaty weszły w kolejnym wydaniu. Monitoring i AI opisaliśmy w [instrukcji M4](../m4/m4-monitoring-i-ai.md).
+Zakres pokazu obejmował działającą rezerwację, konflikt o fotel, zachowanie kiosku przy utracie tunelu i dwa przebiegi GitHub Actions. Favicon i poprawione komunikaty weszły w kolejnym wydaniu. Monitoring i AI opisaliśmy w [instrukcji M4](../m4/m4-monitoring-i-ai.md).
 
 ## Kryteria odbioru
 
@@ -35,4 +35,4 @@ Pokazujemy działającą rezerwację, konflikt o fotel, zachowanie kiosku przy u
 - Rezerwacja z WWW i kiosku używa wspólnej bazy. Po dwóch równoczesnych próbach zajęcia fotela powstaje jeden zapis i jeden komunikat o zajętym miejscu.
 - Po utracie WireGuard kiosk pokazuje ostatni repertuar oraz komunikat o niedostępności rezerwacji. Strona WWW nadal działa.
 - Po próbie blokady log CI podaje powód zatrzymania, a na obu VM pozostaje wcześniejszy digest.
-- Druga osoba może powtórzyć uruchomienie z instrukcji. Panel monitoringu i analiza AI są przewidziane na M4, a rollback zaplanowano osobno w backlogu.
+- Druga osoba może powtórzyć uruchomienie z instrukcji. Kolejne etapy opisują [monitoring M4](../m4/m4-monitoring-i-ai.md) i [rollback M5](../m5/m5-testy-i-odpornosc.md).

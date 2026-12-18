@@ -57,25 +57,63 @@ CINEMA_DEMO_EDGE_AGENT_IP=10.77.10.10
 
 Domyślnie panel odczytuje te pliki SSH z katalogu domowego i łączy się z adresami powyżej. Po zmianie konfiguracji wykonaj `systemctl --user restart kino-panel-demo.service`. Do szybkiego testu możesz też w katalogu panelu użyć `python3 panel.py`, gdy usługa jest zatrzymana.
 
-Na swoim komputerze zestaw tunel do Runnera.
+## Dostęp z laptopa
+
+Panel słucha tylko lokalnie na Runnerze na porcie `8765`. Grafana i Prometheus słuchają lokalnie na Cloud. Do wszystkich trzech usług prowadzą dwa połączenia SSH.
+
+Jeśli logujesz się hasłem, uruchom polecenia w dwóch terminalach i zostaw je otwarte. Użyj swoich adresów i nazwy konta, jeśli różnią się od przykładu.
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes \
+  -L 127.0.0.1:3000:127.0.0.1:3000 \
+  -L 127.0.0.1:9090:127.0.0.1:9090 user@10.77.20.10
+```
 
 ```bash
 ssh -N -o ExitOnForwardFailure=yes \
   -L 127.0.0.1:8765:127.0.0.1:8765 user@10.77.60.10
 ```
 
-Otwórz [panel w przeglądarce](http://127.0.0.1:8765). Dostęp jest lokalny po stronie Runnera. Uwierzytelnienie zapewnia SSH, a panel sprawdza adres żądania i token strony przed wykonaniem akcji. Konta z dostępem lokalnym do Runnera mają dostęp do panelu.
+Otwórz [panel Runnera](http://127.0.0.1:8765), [Grafanę](http://127.0.0.1:3000) albo [Prometheusa](http://127.0.0.1:9090). SSH zapewnia dostęp do panelu, a panel sprawdza adres żądania i token strony przed wykonaniem akcji. Konta z dostępem lokalnym do Runnera mają dostęp do panelu.
 
-Przycisk **Otwórz Grafanę** korzysta z osobnego dostępu do Grafany. Przy domyślnym adresie uruchom na komputerze z przeglądarką drugi tunel, tym razem do Cloud.
+### Oba tunele z jednego skryptu
+
+Opcjonalnie utwórz na laptopie osobny klucz. Gdy plik klucza już istnieje, użyj go i pomiń generowanie. Polecenia `ssh-copy-id` dopisują klucz laptopa do konta na obu VM i zachowują klucze używane przez Runnera.
 
 ```bash
-ssh -N -o ExitOnForwardFailure=yes \
-  -L 127.0.0.1:3000:127.0.0.1:3000 user@10.77.20.10
+ssh-keygen -t ed25519 -f ~/.ssh/kino-demo -C kino-demo-laptop
+ssh-copy-id -i ~/.ssh/kino-demo.pub user@10.77.20.10
+ssh-copy-id -i ~/.ssh/kino-demo.pub user@10.77.60.10
 ```
 
-Jeśli przeglądarka już ma dostęp do Grafany pod innym adresem, ustaw ten adres przez `CINEMA_DEMO_GRAFANA_URL` na Runnerze.
+Zapisz poniższy skrypt np. w `~/.local/bin/kino-tunele`. Nadaj mu uprawnienie do uruchomienia poleceniem `chmod +x ~/.local/bin/kino-tunele`. Możesz dodać skrót na pulpicie wskazujący pełną ścieżkę do skryptu i ustawić uruchamianie w terminalu. Po `Ctrl+C` skrypt zamknie oba połączenia.
 
-Adresy skrótów do kina i kiosku można ustawić na adresy używane przez przeglądarkę, np. domeny obsługiwane przez Caddy. Prometheus domyślnie korzysta z lokalnego portu tunelu `9090`. Przy przekierowaniu na inny port ustaw `CINEMA_DEMO_PROMETHEUS_URL`.
+```bash
+#!/usr/bin/env bash
+key="$HOME/.ssh/kino-demo"
+if [[ ${1:-} == --agent ]]; then
+  ssh-add "$key" || exit 1
+elif ! ssh-add -T "$key.pub" >/dev/null 2>&1; then
+  exec ssh-agent "$0" --agent
+fi
+
+options=(-N -i "$key" -o IdentitiesOnly=yes -o BatchMode=yes -o ExitOnForwardFailure=yes)
+ssh "${options[@]}" \
+  -L 127.0.0.1:3000:127.0.0.1:3000 \
+  -L 127.0.0.1:9090:127.0.0.1:9090 user@10.77.20.10 &
+cloud_pid=$!
+ssh "${options[@]}" \
+  -L 127.0.0.1:8765:127.0.0.1:8765 user@10.77.60.10 &
+runner_pid=$!
+trap 'kill "$cloud_pid" "$runner_pid" 2>/dev/null || true' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+wait -n "$cloud_pid" "$runner_pid"
+```
+
+Jeśli na laptopie mapujesz Grafanę na inny port, wpisz adres widoczny z przeglądarki do `CINEMA_DEMO_GRAFANA_URL` na Runnerze i zrestartuj usługę panelu. Dla Prometheusa ustaw odpowiednio `CINEMA_DEMO_PROMETHEUS_URL`.
+
+Adresy skrótów do kina i kiosku ustaw na adresy używane przez przeglądarkę, np. domeny obsługiwane przez Caddy. Zmiana tych skrótów nie zmienia celu SSH.
 
 Skrót Portainera otwiera serwer na Cloud. **Cloud → agent Edge** sprawdza z hosta Cloud, czy można otworzyć połączenie TCP z agentem pod adresem LAN Edge przez CHR. Domyślny adres to `10.77.10.10:9001`. Zmień IP przez `CINEMA_DEMO_EDGE_AGENT_IP`, jeśli agent działa pod innym adresem. Status opisuje osiągalność portu. Logowanie i listę środowisk sprawdzisz w Portainerze.
 

@@ -65,8 +65,8 @@ konfigurację, na przykład gdy Gunicorn zajmuje port 5000. [Stan infrastruktury
    `CINEMA_KNOWN_HOSTS` (zweryfikowane klucze hostów SSH obu VM) oraz
    `CINEMA_CLOUD_SSH_TARGET` i `CINEMA_EDGE_SSH_TARGET` (adresy w formie
    `użytkownik@host`, standardowy port SSH). Runner musi mieć trasę SSH do obu VM.
-   Domyślnie działa na `ubuntu-latest`. W razie potrzeby ustaw zmienną repozytorium
-   `CINEMA_DEPLOY_RUNNER` na etykietę runnera z dostępem do sieci wdrożeniowej,
+   Domyślnie potok wybiera `ubuntu-latest`. W tym środowisku ustaw zmienną repozytorium
+   `CINEMA_DEPLOY_RUNNER` na etykietę własnego runnera z dostępem do sieci wdrożeniowej,
    przeznaczonego do zaufanych workflow. Repozytorium jest publiczne. Sama etykieta runnera służy do wyboru maszyny. Przed podłączeniem runnera z dostępem do prywatnej sieci potwierdź sposób ograniczenia go do zaufanych zadań wdrożeniowych.
 3. Po przygotowaniu obu VM ustaw zmienną repozytorium `CINEMA_DEPLOY_ENABLED=true`
    i uruchom workflow ręcznie na najnowszym `main`. Cloud wdraża się przed Edge.
@@ -74,10 +74,12 @@ konfigurację, na przykład gdy Gunicorn zajmuje port 5000. [Stan infrastruktury
    identyfikator wydania. Na VM `/opt/cinema/.release.env` zapisuje parametry
    ostatniego wdrożenia, które przeszło kontrolę zdrowia.
 
+Ostatni potwierdzony przebieg podczas przeglądu dokumentacji to #35. GitHub Actions zakończył weryfikację, publikację i wdrożenie aplikacji. Panel demonstracyjny instaluje się na Runnerze osobno. [Przebieg #35](https://github.com/pniewrzol/DevSecOps-Edge-Cloud-Cinema/actions/runs/50146039494) · [Instrukcja panelu](../../scripts/kino-panel-demo/README.md)
+
 Na PR workflow buduje, testuje i skanuje obraz. Bandit blokuje wydanie dla
 poziomu HIGH, a Trivy dla CRITICAL. Błąd skanera lub generowania SBOM zatrzymuje
-publikację i wdrożenie. Na odbiorze uruchom workflow na `main` z opcją
-`simulate_scan_error`. Trivy dostanie nieistniejące archiwum, a GitHub Actions ma
+publikację i wdrożenie. Aby powtórzyć próbę blokady, uruchom workflow na `main` z opcją
+`simulate_scan_error` i zostaw pozostałe opcje wyłączone. Trivy dostanie nieistniejące archiwum, a GitHub Actions ma
 pominąć oba kolejne zadania. Porównaj digest działających kontenerów przed i po
 próbie.
 

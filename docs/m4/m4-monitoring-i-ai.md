@@ -1,6 +1,6 @@
 # M4 — monitoring i ocena AI
 
-Prometheus, Grafana i eksporter AI działają jako osobny projekt Compose na VM Cloud. Prometheus pobiera chronione metryki z Cloud, Edge i AI. Grafana pokazuje dostępność, opóźnienie p95, odsetek błędów oraz wersje aplikacji zgłaszane przez oba węzły. Wyniki konkretnych przebiegów, także nieudanych, sprawdzamy w GitHub Actions.
+Prometheus, Grafana, eksporter AI i Blackbox działają jako osobny projekt Compose na VM Cloud. Blackbox sprawdza, czy Cloud może dotrzeć do Edge przez WireGuard. Prometheus pobiera chronione metryki z Cloud, Edge i AI. Grafana pokazuje dostępność, opóźnienie p95, odsetek błędów oraz wersje aplikacji zgłaszane przez oba węzły. Wyniki konkretnych przebiegów, także nieudanych, sprawdzamy w GitHub Actions.
 
 ## Co działa na VM
 
@@ -36,24 +36,33 @@ W Prometheusie sprawdź cele `cinema-cloud`, `cinema-edge`, `cinema-ai` i `cinem
 
 ## Dostęp do Grafany
 
-Na laptopie uruchom `ssh -N -L 3000:127.0.0.1:3000 user@ADRES_CLOUD`. Podstaw adres SSH swojej VM Cloud i zostaw terminal otwarty. Otwórz `http://localhost:3000`. Domyślny login to `cinema_admin`, a hasło ustawiliśmy jako `GRAFANA_ADMIN_PASSWORD` w lokalnym pliku monitoringu. Wybierz dashboard „Cinema DevSecOps”.
+Na laptopie uruchom tunel SSH do Cloud. Zostaw go otwartego podczas korzystania z Grafany lub Prometheusa. Jeśli potrzebujesz też panelu Runnera, użyj [obu tuneli z instrukcji panelu](../../scripts/kino-panel-demo/README.md#dostęp-z-laptopa).
 
-Na mapie topologii są trzy osobne pomiary:
+```bash
+ssh -N -o ExitOnForwardFailure=yes \
+  -L 127.0.0.1:3000:127.0.0.1:3000 \
+  -L 127.0.0.1:9090:127.0.0.1:9090 user@10.77.20.10
+```
+
+Otwórz [Grafanę](http://127.0.0.1:3000) lub [Prometheusa](http://127.0.0.1:9090). Przy pierwszym uruchomieniu Grafana tworzy konto `cinema_admin` z hasłem `GRAFANA_ADMIN_PASSWORD`. Zaloguj się i wybierz dashboard „Cinema DevSecOps”.
+
+Na mapie topologii trzy wskaźniki pomagają rozróżnić przyczynę awarii.
 
 - **WireGuard** sprawdza ping z monitoringu na Cloud do adresu Edge w tunelu. **BRAK ODPOWIEDZI** oznacza nieudany ping, a **BRAK POMIARU** brak aktualnego wyniku z eksportera Blackbox. Wynik może zmienić się po następnym odczycie Prometheusa co 15 sekund.
 - **Edge · metryki** pokazuje, czy Prometheus może pobrać metryki z kiosku.
-- **API z kiosku** pokazuje ostatni stan zgłoszony przez kiosk. Kiedy Prometheus traci dostęp do metryk Edge, Grafana pokazuje **BRAK ODCZYTU**.
+- **API z kiosku** pokazuje ostatni stan zgłoszony przez kiosk przy próbie pobrania danych z Cloud. Po przywróceniu API otwórz i odśwież repertuar na Edge, żeby kiosk ponowił połączenie. Grafana pokaże zmianę po kolejnym odczycie metryk. Gdy Prometheus traci dostęp do metryk Edge, wskaźnik pokazuje **BRAK ODCZYTU**.
 
 Na **osi czasu** widać wydania zgłaszane przez Cloud i Edge, stan WireGuarda i API oraz okresy aktywności alertów. Przy rollbacku wraca pasek poprzedniego wydania, gdy Prometheus ponownie odczyta jego metryki. Dokładne czasy i wynik potoku są dostępne przez link **Wydania w GitHub Actions**.
 
 ### Aktualizacja panelu i pomiaru WireGuard
 
-Na Cloud, z katalogu repozytorium, pobierz aktualny `main` i odtwórz trzy usługi monitoringu. Ustawiony wcześniej `MONITORING_EDGE_WG_HOST` musi wskazywać adres Edge w tunelu.
+Na Cloud, z katalogu repozytorium, pobierz aktualny `main` i zaktualizuj cały zestaw monitoringu. `MONITORING_EDGE_WG_HOST` musi wskazywać adres Edge w tunelu. Polecenie zachowuje wolumeny.
 
 ```bash
-git pull --ff-only origin main
+git pull --ff-only origin main &&
+install -d -m 0755 /opt/cinema/.monitoring-events &&
 docker compose --env-file monitoring/monitoring.env -f deploy/compose.monitoring.yaml \
-  up -d --wait --force-recreate blackbox prometheus grafana
+  up -d --build --wait --force-recreate
 ```
 
 ## Powtórzenie dema M4
@@ -66,20 +75,18 @@ python3 -m scripts.demo_m4
 
 Skrypt uruchamia lokalne instancje aplikacji z tymczasową bazą i wypisuje wyniki w JSON. Pokazuje rezerwację, zachowanie kiosku po utracie Cloud, odczyt chronionych metryk i trzy przykłady oceny AI. Pokaz alertu Prometheusa na VM wykonaj osobno według procedury powyżej.
 
-Na istniejącej VM Cloud po pobraniu zmian zaktualizuj projekt `cinema-monitoring`. Usługa eksportera ma teraz nazwę `ai-exporter`. Opcja `--remove-orphans` usuwa pozostały kontener starej usługi `ai` z tego projektu. Istniejące wolumeny pozostają w użyciu.
-
-```bash
-docker compose --env-file monitoring/monitoring.env \
-  -f deploy/compose.monitoring.yaml up -d --build --wait --remove-orphans
-```
-
-Domyślnie port eksportera `9108` można sprawdzić lokalnie na Cloud. Po aktualizacji sprawdź `/health` eksportera AI i cele Prometheusa.
+Na działających VM użyj **Próby anomalii** w panelu Runnera. Próba zatrzymuje API Cloud na krótki czas i odpytuje kiosk, żeby Prometheus zebrał błędy Edge. Po przywróceniu API sprawdź w Grafanie przebieg awarii i stan alertów. [Instrukcja panelu](../../scripts/kino-panel-demo/README.md#3-próba-anomalii)
 
 ## Opisy anomalii w Grafanie
 
 W lokalnym `monitoring/monitoring.env` na Cloud ustaw `OPENROUTER_API_KEY`. Zmienna `OPENROUTER_MODEL` wybiera model opisujący anomalię. Bez tej zmiennej eksporter używa `deepseek/deepseek-v4-flash`. Dla innego modelu skopiuj jego identyfikator z katalogu OpenRouter i odtwórz usługę `ai-exporter`. Ustawienie modelu dotyczy opisu. Anomalie zawsze wykrywa lokalny Isolation Forest. [Katalog modeli](https://openrouter.ai/models)
 
-Panel **Ostatnie opisy anomalii (OpenRouter)** pokazuje węzeł, model, czas i ostatni uzyskany opis. Nowy opis zastępuje poprzedni opis danego węzła. Stan jest odbudowywany po restarcie eksportera przy kolejnej anomalii. Eksporter próbuje pobrać opis najwyżej raz na 15 minut dla każdego węzła. Przy pustej tabeli sprawdź, czy wykryto anomalię i czy logi eksportera zawierają `openrouter_unavailable`.
+```bash
+docker compose --env-file monitoring/monitoring.env -f deploy/compose.monitoring.yaml \
+  up -d --wait --no-deps --force-recreate ai-exporter
+```
+
+Panel **Ostatnie opisy anomalii (OpenRouter)** pokazuje węzeł, model, czas i ostatni uzyskany opis. Nowy opis zastępuje poprzedni opis danego węzła. Stan jest odbudowywany po restarcie eksportera przy kolejnej anomalii. Eksporter wysyła zapytanie po wykryciu anomalii, gdy ma klucz API. Limit to jedna próba na 15 minut dla każdego węzła. Błąd odpowiedzi też wykorzystuje próbę. Przy pustej tabeli sprawdź decyzję modelu i logi eksportera pod kątem `openrouter_unavailable`. Samo odłączenie WireGuarda może zatrzymać odczyt metryk Edge i uruchomić alert dostępności. Do pokazu opisu użyj próby z przerwą API przy działającym tunelu.
 
 ### Próba na Proxmoxie · 12 grudnia 2026 r.
 
@@ -91,14 +98,7 @@ Na wykresie **Odsetek odpowiedzi 5xx** niebieski znacznik pokazuje rozpoczęcie 
 
 W sekcji **Detekcja i opis anomalii** tabela pokazuje osobno decyzję Isolation Forest i decyzję prostej reguły dla Cloud i Edge. Prosta reguła oznacza przekroczenie p95 powyżej 500 ms albo odsetka 5xx powyżej 5%. Panel **Ostatnia ocena AI** pokazuje czas ostatniej oceny zapisanej przez eksporter. Opis z OpenRoutera ma w swojej tabeli osobną godzinę.
 
-Na istniejącej VM Cloud pobierz aktualny `main`, przygotuj katalog zdarzeń z konta używanego do wdrożeń i odtwórz eksporter oraz Grafanę:
-
-```bash
-git pull --ff-only origin main &&
-install -d -m 0755 /opt/cinema/.monitoring-events &&
-docker compose --env-file monitoring/monitoring.env -f deploy/compose.monitoring.yaml \
-  up -d --build --no-deps --force-recreate --wait ai-exporter grafana
-```
+Jeśli dashboard nie pokazuje tych paneli, wykonaj [aktualizację monitoringu na Cloud](#aktualizacja-panelu-i-pomiaru-wireguard).
 
 ## Ocena modelu
 

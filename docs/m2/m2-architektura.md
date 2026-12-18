@@ -25,6 +25,10 @@ flowchart LR
         M[Model anomalii i alert]
         P --> M
     end
+    S[VM Runner — wdrożenia SSH i panel demonstracyjny]
+    B -->|uruchamia wdrożenie| S
+    S -->|SSH przez CHR| A
+    S -->|SSH przez CHR| W
     H -->|obraz po digescie| A
     H -->|obraz po digescie| W
     U -->|HTTPS| A
@@ -38,7 +42,7 @@ flowchart LR
 | Przepływ | Dane i zabezpieczenie |
 | --- | --- |
 | Repozytorium → CI | PR uruchamia testy, Bandit i skan zależności. Runner PR ma dostęp tylko do odczytu, bez sekretów wydania. |
-| CI → GHCR | Workflow buduje i skanuje obraz na runnerze GitHub Actions. Publikacja jest ograniczona do `main`. Skan obrazu i SBOM powstają przed publikacją. Zadanie publikacji używa uprawnienia zapisu wyłącznie do właściwego pakietu. |
+| CI → GHCR | Workflow buduje i skanuje obraz na runnerze GitHub Actions. Publikacja jest ograniczona do `main`. Skan obrazu i SBOM powstają przed publikacją. Zadanie publikacji dostaje uprawnienie `packages: write` i zapisuje obraz projektu. |
 | GHCR → Edge i Cloud | Krok `deploy` używa środowiska `cinema-m3` i runnera z dostępem SSH do obu VM. Obie maszyny pobierają obraz z GHCR po przypiętym digescie. |
 | Widz → aplikacja | Przeglądanie fikcyjnego repertuaru, wybór miejsc i rezerwacja przez HTTPS. Dostęp do demo wymaga logowania przez Caddy. Prometheus odczytuje metryki z tokenem. Grafana domyślnie jest dostępna lokalnie na Cloud. |
 | Edge → API Cloud | W wariancie demo M3 kiosk pobiera repertuar i wysyła rezerwacje po HTTP wewnątrz szyfrowanego tunelu WireGuard. Dostęp ograniczają klucze peerów i reguły zapory. HTTPS i Basic Auth dotyczą publicznych tras przez Caddy. |
@@ -46,7 +50,7 @@ flowchart LR
 | Prometheus → aplikacje | Na Cloud odczyt lokalny, na Edge odczyt przez WireGuard. Zbieramy liczbę żądań, opóźnienia i błędy 5xx. |
 | CI → log wydania | Zapisujemy czas wdrożenia, digest, wynik skanu i zdrowie obu węzłów. Identyfikator wydania pozwala powiązać log z wersją aplikacji. |
 
-MikroTik CHR rozdziela podsieci VM na Proxmoxie i przepuszcza ruch WireGuard. Tunel kończy się na obu Debianach. Kiosk używa tunelu do komunikacji z API. Prometheus z Cloud odczytuje metryki Edge przez tunel. Zespół potwierdził, że cele Cloud, Edge i AI mają status `UP`. Kryterium odbioru przewiduje, że strona WWW działa także po przerwaniu tunelu.
+MikroTik CHR rozdziela podsieci VM na Proxmoxie i przepuszcza ruch WireGuard. Tunel kończy się na obu Debianach. Kiosk używa tunelu do komunikacji z API. Prometheus z Cloud odczytuje metryki Edge przez tunel. Zespół potwierdził, że cele Cloud, Edge i AI mają status `UP`. W próbie odłączenia tunelu Cloud pozostał w stanie `UP`, a kiosk przeszedł na zapisany repertuar. [Wyniki M4](../m4/m4-monitoring-i-ai.md#odbiór-m4--11-grudnia-2026-r)
 
 ## Jak działa rezerwacja
 
@@ -54,10 +58,10 @@ Widz wybiera seans, odczytuje plan miejsc i zatwierdza wybór. Cloud sprawdza po
 
 ## Wydanie aplikacji
 
-W M3 potok wdraża na oba węzły obraz wskazany tym samym digestem, z konfiguracją odpowiadającą roli WWW/API albo kiosku. Aplikacja udostępnia `/health`. Baza rezerwacji jest przechowywana osobno od kontenera aplikacji. W M5 wdrożono mechanizm rollbacku w `deploy/release.sh`, `deploy/rollback.sh` oraz `.github/workflows/release.yml`: przed aktualizacją zapisywany jest poprzedni stan (`.release.prev.env` i `compose.<rola>.prev.yaml`), błąd zdrowia cofa zmianę na dotkniętych węzłach (w tym przywraca Cloud po błędzie Edge), a dane w PostgreSQL pozostają nienaruszone. Zmiany schematu muszą działać z poprzednią wersją aplikacji podczas wdrożenia. Ślad audytowy zapisuje się w `.deploy-history.log` oraz w podsumowaniu przebiegu GitHub Actions. [Testy i rollback M5](../m5/m5-testy-i-odpornosc.md)
+Potok wdraża na oba węzły obraz wskazany tym samym digestem, z konfiguracją odpowiadającą roli WWW/API albo kiosku. Aplikacja udostępnia `/health`. Baza rezerwacji jest przechowywana osobno od kontenera aplikacji. Przed aktualizacją potok zapisuje poprzednie wydanie i konfigurację Compose. Gdy kontrola po wdrożeniu zawiedzie, próbuje przywrócić zapisane wydanie na obu VM. Wolumen PostgreSQL zostaje na miejscu. Zmiany schematu muszą działać z poprzednią wersją aplikacji podczas wdrożenia. Ślad audytowy zapisuje się w `.deploy-history.log` oraz w podsumowaniu przebiegu GitHub Actions. [Testy i rollback M5](../m5/m5-testy-i-odpornosc.md)
 
 ## Monitoring i AI
 
-Na Cloud działają Prometheus, Grafana i eksporter z własną implementacją Isolation Forest w Pythonie. Grafana pokazuje dostępność, opóźnienia, błędy i wersje uruchomione na obu VM. Brak odczytu metryk Edge uruchamia zwykły alert dostępności. Model służy do wykrywania nietypowej pracy aplikacji po aktualizacji. Wykrywanie masowych rezerwacji i komunikaty na Discordzie pozostają pomysłami na rozszerzenie. [Instrukcja i stan M4](../m4/m4-monitoring-i-ai.md)
+Na Cloud działają Prometheus, Grafana i eksporter z własną implementacją Isolation Forest w Pythonie. Grafana pokazuje dostępność, opóźnienia, błędy i wersje uruchomione na obu VM. Brak odczytu metryk Edge uruchamia zwykły alert dostępności. Model służy do wykrywania nietypowej pracy aplikacji po aktualizacji. Blackbox osobno sprawdza osiągalność Edge przez WireGuard. Powiadomienia na Discordzie pozostają planem. [Instrukcja i stan M4](../m4/m4-monitoring-i-ai.md)
 
-Isolation Forest uczymy na normalnych oknach danych laboratoryjnych. Cechy to czas odpowiedzi p95, odsetek odpowiedzi 5xx i liczba żądań. Czas wdrożenia zapisujemy w logu jako kontekst. W osobnych seriach testowych oznaczamy okna normalne oraz z kontrolowanym opóźnieniem lub błędami aplikacji. Dzielimy dane według całych przebiegów, żeby okna z jednego wydania nie trafiły do obu zbiorów. Podajemy precision, recall i F1 klasy anomalii i porównujemy z regułą „p95 powyżej 500 ms lub ponad 5% odpowiedzi 5xx”. Progi zatwierdzamy przed testem. Wyniki opisują zachowanie w laboratorium. Alert pomaga operatorowi sprawdzić wydanie. Opcjonalnie skrypt w Cloud wysyła zbiorcze metryki do OpenRouter, by opisać alert. Klucz zostaje poza Git, a wykrywanie działa lokalnie przy niedostępności OpenRouter.
+Isolation Forest uczymy na normalnych oknach danych laboratoryjnych. Model bierze pod uwagę czas odpowiedzi p95, odsetek odpowiedzi 5xx i liczbę żądań. Czas wdrożenia zapisujemy w logu jako kontekst. W osobnych seriach testowych oznaczamy okna normalne oraz z kontrolowanym opóźnieniem lub błędami aplikacji. Dzielimy dane według całych przebiegów, żeby okna z jednego wydania nie trafiły do obu zbiorów. Podajemy precision, recall i F1 klasy anomalii i porównujemy z regułą „p95 powyżej 500 ms lub ponad 5% odpowiedzi 5xx”. Progi zatwierdzamy przed testem. Wyniki opisują zachowanie w laboratorium. Alert pomaga operatorowi sprawdzić wydanie. Opcjonalnie skrypt w Cloud wysyła zbiorcze metryki do OpenRouter, by opisać alert. Klucz zostaje poza Git, a wykrywanie działa lokalnie przy niedostępności OpenRouter.
